@@ -349,7 +349,9 @@ GloBrite lights give no feedback, and a power interruption to the panel or the
 lights can leave a fixture showing a different colour while Home Assistant and
 the Pentair app still report the old one. Avoid setting an effect and turning
 the same light off within a few seconds. GloBrite colour changes are
-sequenced through power, and no safe minimum delay has been measured yet.
+sequenced through power. In one observation, IntelliCenter reported the new
+effect about a minute after the command. No safe minimum delay has been
+confirmed yet, so wait at least until the light's `effect` attribute updates.
 
 ### Recovering GloBrite Colours After a Possible Power Loss
 

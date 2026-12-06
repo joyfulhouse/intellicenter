@@ -326,12 +326,12 @@ members are all off or all on. The common state where both members are on but
 the group itself is off is rejected, so turn both members off first. Color Set,
 Color Swim, and member-position controls are not exposed.
 
-> **Known issue:** on real panels, `VER` reads like
-> `IC: 1.064 , ICWEB:...`, and the firmware check compares that raw text to
-> `1.064`. As a result, Color Sync is currently refused before dispatch
-> ([pyintellicenter #134](https://github.com/joyfulhouse/pyintellicenter/issues/134)).
-> To repair GloBrite colours, see
-> [Recovering GloBrite Colours](#recovering-globrite-colours-after-a-possible-power-loss).
+Before 3.13.1, real panels were always refused because their firmware
+version text (`IC: 1.064 , ICWEB:...`) was compared verbatim
+([pyintellicenter #134](https://github.com/joyfulhouse/pyintellicenter/issues/134)).
+The physical colours GloBrite fixtures show after Sync have not been confirmed
+on hardware. To repair colours, see
+[Recovering GloBrite Colours](#recovering-globrite-colours-after-a-possible-power-loss).
 
 The call is synchronous. On the observed firmware it usually takes roughly
 96-97 seconds plus request latency because it waits for the physical action, a
@@ -543,12 +543,10 @@ The production version also skips the spa light while a heating routine
 controls it. Add similar guards for anything of your own that drives these
 lights.
 
-**Color Sync is not the recovery here.** On real firmware `1.064` panels,
-`intellicenter.color_sync` is currently refused before anything is sent
-([pyintellicenter #134](https://github.com/joyfulhouse/pyintellicenter/issues/134)).
-Even when it runs, a successful Sync keeps each light's reported effect.
-Re-sending that same effect afterwards is ignored. To be sure of a light's
-colour, re-sequence it through a different effect as above.
+**Color Sync is not the recovery here.** A successful Sync keeps each light's
+reported effect, and re-sending that same effect afterwards is ignored. The
+physical result of Sync on these fixtures has not been measured. To be sure
+of a light's colour, re-sequence it through a different effect as above.
 
 ### Evening Spa Warmup
 

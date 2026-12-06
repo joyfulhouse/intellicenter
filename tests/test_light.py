@@ -1610,7 +1610,7 @@ async def test_color_sync_rejects_unsupported_group_topologies_before_library_ca
 
 @pytest.mark.parametrize(
     "firmware",
-    (None, "1.063", "1.065", "IC: 1.064", "1.064 ", "1.064-build7"),
+    (None, "1.063", "1.065", "IC: 1.0640", "1.064 ", "1.064-build7"),
 )
 async def test_color_sync_rejects_non_exact_firmware_before_library_call(
     complete_light_group_model: PoolModel,
@@ -1735,3 +1735,18 @@ async def test_color_sync_eligibility_is_the_library_decision(
 
     capabilities.validated_actions = frozenset()
     assert not light_platform._is_color_sync_eligible(mock_coordinator, parent)
+
+
+@pytest.mark.parametrize("version", ("1.064", "IC: 1.064 , ICWEB:2021-10-19 1.007"))
+async def test_color_sync_group_accepts_real_panel_firmware_text(
+    complete_light_group_model: PoolModel,
+    mock_coordinator: MagicMock,
+    version: str,
+) -> None:
+    """pyintellicenter#134: the VER real panels report is eligible end to end."""
+    mock_coordinator.model = complete_light_group_model
+    _set_firmware(mock_coordinator, version)
+    parent = complete_light_group_model["GROUP"]
+    assert parent is not None
+
+    assert light_platform._is_color_sync_eligible(mock_coordinator, parent)

@@ -19,6 +19,13 @@ except ImportError:  # Home Assistant < 2026.7
 # Integration domain
 DOMAIN = "intellicenter"
 
+# Fired on the HA bus each time the panel connection is re-established after an
+# outage. IntelliCenter firmware 1.064 cannot report whether the panel itself
+# restarted, so consumers holding state the panel cannot re-measure (e.g.
+# GloBrite colour position) should treat every event as a possible panel
+# restart and threshold on ``outage_seconds`` if short blips should be ignored.
+EVENT_RECONNECTED = "intellicenter_reconnected"
+
 # Units of measurement (not available in Home Assistant constants)
 CONST_RPM = "rpm"  # revolutions per minute
 CONST_GPM = "gpm"  # gallons per minute

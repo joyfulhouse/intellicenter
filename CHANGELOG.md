@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.13.0] - 2026-12-06
+
+### Changed
+
+- Require stable `pyintellicenter==0.3.3`. 3.13.0b1 soaked about 9.5 hours in
+  production on HA 2026.12.0 with firmware 1.064. It reloaded cleanly across
+  five HA restarts with zero failed requests. No panel outage occurred, so
+  `intellicenter_reconnected` was covered by tests only, not exercised on
+  hardware.
+
+### Documentation
+
+- Corrected GloBrite guidance with owner-authorized device results
+  (pyintellicenter #132):
+  - `effect` updates within about 1 s, but the light takes about 16 s to
+    change. Wait at least 30 s before turning it off or sending another
+    effect.
+  - Re-sending the current effect is ignored. A different effect repairs a
+    desync.
+- Replaced the Color Sync recovery recipe with a production-derived,
+  scrubbed sample: an `intellicenter_reconnected`-driven "colour unverified"
+  automation and a per-light re-sequence script.
+- Documented that Color Sync is currently refused on real panels
+  (pyintellicenter #134).
+
+## [3.13.0b1] - 2026-12-06
+
+### Changed
+
+- Require `pyintellicenter==0.3.3b1` (outage record and colour-state docs, #132).
+
+### Added
+
+- `intellicenter_reconnected` event, fired after every panel-connection outage,
+  with `disconnected_at`, `reconnected_at` and `outage_seconds`. The most recent
+  outage is also included in diagnostics. IntelliCenter cannot report a panel
+  restart, so automations should treat each event as a possible power loss.
+  Example: marking GloBrite colours unverified (pyintellicenter #132).
+
+### Documentation
+
+- A light's `effect` is the last commanded effect, not a measurement. Added a
+  Color Sync recovery recipe for individually driven GloBrite members: turn
+  both off, sync, turn the group off, restore each member. Clarified that the
+  Sync prestate includes the group itself.
+
 ## [3.12.2] - 2026-10-27
 
 ### Documentation
@@ -508,7 +554,9 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.2...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...HEAD
+[3.13.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0b1...v3.13.0
+[3.13.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.2...v3.13.0b1
 [3.12.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.1...v3.12.2
 [3.12.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.0...v3.12.1
 [3.12.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.11.1...v3.12.0

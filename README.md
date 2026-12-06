@@ -283,6 +283,26 @@ automation:
                   message: "The integration has not provided connection status for five minutes. Check Home Assistant setup and the network; this does not prove a panel outage."
 ```
 
+### Reconnect Event
+
+Each time the integration re-establishes the panel connection after an outage,
+it fires an `intellicenter_reconnected` event:
+
+| Field | Meaning |
+| --- | --- |
+| `config_entry_id` | The IntelliCenter config entry that reconnected |
+| `disconnected_at` | UTC ISO timestamp of the first observed disconnect, or `null` if none was observed |
+| `reconnected_at` | UTC ISO timestamp of the reconnect |
+| `outage_seconds` | Outage length in seconds (one decimal), or `null` |
+
+IntelliCenter does not report whether the panel itself restarted (firmware
+`1.064` has no uptime or boot counter), so this event cannot tell a panel power
+loss from a network interruption. Treat every event as a *possible* panel
+restart, and use `outage_seconds` as a threshold if short blips should be
+ignored. A panel restart that happens while Home Assistant is itself restarting
+produces no event. The most recent outage also appears under
+`connection_state.last_outage` in the integration's diagnostics.
+
 ## Automation Examples
 
 ### Color Sync for a GloBrite Light Group
@@ -301,8 +321,17 @@ action:
 
 Color Sync is intentionally limited to the hardware-confirmed safety envelope:
 firmware `1.064`, one complete light group containing exactly two distinct
-GloBrite members, and a uniform starting state in which both members are all off
-or all on. Color Set, Color Swim, and member-position controls are not exposed.
+GloBrite members, and a uniform starting state in which the group and both
+members are all off or all on. The common state where both members are on but
+the group itself is off is rejected, so turn both members off first. Color Set,
+Color Swim, and member-position controls are not exposed.
+
+> **Known issue:** on real panels, `VER` reads like
+> `IC: 1.064 , ICWEB:...`, and the firmware check compares that raw text to
+> `1.064`. As a result, Color Sync is currently refused before dispatch
+> ([pyintellicenter #134](https://github.com/joyfulhouse/pyintellicenter/issues/134)).
+> To repair GloBrite colours, see
+> [Recovering GloBrite Colours](#recovering-globrite-colours-after-a-possible-power-loss).
 
 The call is synchronous. On the observed firmware it usually takes roughly
 96-97 seconds plus request latency because it waits for the physical action, a
@@ -319,6 +348,207 @@ dispatch started but IntelliCenter did not respond, so the action may have run.
 An acknowledged or visibly started but incomplete outcome means authoritative
 completion could not be confirmed. For either uncertain or incomplete outcomes,
 inspect the lights and panel state before retrying.
+
+### Light Colour Is the Last Commanded Effect
+
+A colour light's `effect` (and its raw `USE` attribute) is the effect
+IntelliCenter last *commanded*. It is not measured from the fixture.
+GloBrite lights give no feedback. Owner-authorized measurements on firmware
+`1.064` ([pyintellicenter #132](https://github.com/joyfulhouse/pyintellicenter/issues/132))
+found:
+
+| Behaviour | Measured |
+| --- | --- |
+| Time until `effect` updates | 0.4-1.1 s after the command. This is long before the light changes, so it is **not** a completion signal |
+| Physical colour change | About 16 s of power sequencing (dark, old colour, dark, new colour) |
+| Power off during that sequence | Before about 15 s, the light keeps its **old** colour while `effect` shows the new one (desync) |
+| Plain turn-on | Resumes whatever colour the fixture physically holds. It does not re-sequence |
+| Same effect as the current one | Ignored by the panel, so it cannot repair a desync |
+| A **different** effect | Re-sequences the fixture to an absolute colour, which repairs a desync |
+
+In practice:
+
+- Wait **at least 30 seconds** after setting an effect before you turn the
+  light off or send another effect. "Set the next colour, then switch off a
+  second later" leaves the fixture on its old colour.
+- After a power interruption to the panel or the lights, the fixture can
+  show a different colour while Home Assistant and the Pentair app still
+  report the old one. That stays true until a different effect is sent.
+
+### Recovering GloBrite Colours After a Possible Power Loss
+
+The measured repair for one light: switch it on, send a **different** effect,
+wait 30 s, send the effect you want back, and wait 30 s. A script for this:
+
+```yaml
+script:
+  pool_light_resequence:
+    alias: "Pool: Re-sequence GloBrite light"
+    description: >-
+      Re-sequences one GloBrite light to the effect the panel already reports.
+      Leaves the light on; the caller switches it off.
+    mode: parallel
+    max: 4
+    fields:
+      target_light:
+        description: The GloBrite light entity to repair
+        example: light.pool_lights
+    sequence:
+      - action: light.turn_on
+        target:
+          entity_id: "{{ target_light }}"
+      - variables:
+          want: "{{ state_attr(target_light, 'effect') }}"
+      - if:
+          - condition: template
+            value_template: >-
+              {{ want not in (state_attr(target_light, 'effect_list') or []) }}
+        then:
+          - stop: The light reports no known effect to re-sequence to
+            error: true
+      # Any effect other than the current one forces a full power sequence.
+      - action: light.turn_on
+        target:
+          entity_id: "{{ target_light }}"
+        data:
+          effect: "{{ 'Blue' if want == 'White' else 'White' }}"
+      - delay: "00:00:30"
+      - action: light.turn_on
+        target:
+          entity_id: "{{ target_light }}"
+        data:
+          effect: "{{ want }}"
+      - delay: "00:00:30"
+```
+
+The automation below is adapted from a production installation. The panel
+cannot tell a power loss from a network blip, so it marks the colours
+*unverified* on every `intellicenter_reconnected` event. When nothing is in
+use, it re-sequences each light and records the outcome. Several things gate
+the repair:
+
+- it is daytime;
+- the connection has been back for at least 10 minutes;
+- both lights and their group have been off for at least 2 minutes;
+- the spa heater is off;
+- the yard is empty.
+
+Create the helper first, then replace every entity ID with your own:
+
+```yaml
+input_select:
+  pool_light_color_state:
+    name: Pool light colour state
+    icon: mdi:palette
+    # "unverified" first, so a helper restored without state resyncs once.
+    options: [unverified, syncing, verified, failed]
+
+automation:
+  - id: pool_light_color_resync
+    alias: "Pool: Light colour resync"
+    mode: queued
+    max: 5
+    max_exceeded: silent
+    triggers:
+      - trigger: event
+        event_type: intellicenter_reconnected
+        id: reconnect
+      - trigger: time_pattern
+        minutes: /5
+        id: tick
+    actions:
+      - variables:
+          lights: [light.pool_lights, light.spa_light, light.pool_light_group]
+          decision: >-
+            {%- set cs = states['input_select.pool_light_color_state'] -%}
+            {%- set link = states['binary_sensor.your_pool_connection'] -%}
+            {%- set ns = namespace(off=true) -%}
+            {%- for e in lights -%}
+              {%- set s = states[e] -%}
+              {%- if s is none or s.state != 'off'
+                    or (now() - s.last_changed).total_seconds() < 120 -%}
+                {%- set ns.off = false -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- if cs is none or link is none -%} hold
+            {%- elif trigger.id == 'reconnect' -%}
+              {{ 'invalidate' if cs.state != 'unverified' else 'hold' }}
+            {%- elif cs.state == 'syncing'
+                  and (now() - cs.last_changed).total_seconds() >= 570 -%} abandon
+            {%- elif cs.state == 'unverified' and ns.off
+                  and is_state('sun.sun', 'above_horizon')
+                  and link.state == 'on'
+                  and (now() - link.last_changed).total_seconds() >= 600
+                  and state_attr('water_heater.spa', 'heating_status') == 'off'
+                  and is_state('binary_sensor.backyard_motion', 'off') -%} sync
+            {%- else -%} hold
+            {%- endif -%}
+      - choose:
+          - conditions: "{{ decision == 'invalidate' }}"
+            sequence:
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.pool_light_color_state
+                data:
+                  option: unverified
+          # "syncing" before the first command and "verified" only after both
+          # lights finish, so an interrupted run never reads as verified.
+          - conditions: "{{ decision == 'sync' }}"
+            sequence:
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.pool_light_color_state
+                data:
+                  option: syncing
+              - action: script.pool_light_resequence
+                data:
+                  target_light: light.pool_lights
+              - action: script.pool_light_resequence
+                data:
+                  target_light: light.spa_light
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.pool_light_color_state
+                data:
+                  option: verified
+              - action: light.turn_off
+                continue_on_error: true
+                target:
+                  entity_id: [light.pool_lights, light.spa_light]
+          # A run that raised or was cut short by a restart stays "syncing".
+          # After 10 minutes, switch the lights off and report it. Nothing
+          # retries automatically.
+          - conditions: "{{ decision == 'abandon' }}"
+            sequence:
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.pool_light_color_state
+                data:
+                  option: failed
+              - action: light.turn_off
+                continue_on_error: true
+                target:
+                  entity_id: [light.pool_lights, light.spa_light]
+              - action: notify.notify
+                continue_on_error: true
+                data:
+                  title: Pool light resync failed
+                  message: >-
+                    The pool and spa lights could not be re-sequenced, so their
+                    colours may differ from what the app shows. With both lights
+                    off, run script.pool_light_resequence for each light.
+```
+
+The production version also skips the spa light while a heating routine
+controls it. Add similar guards for anything of your own that drives these
+lights.
+
+**Color Sync is not the recovery here.** On real firmware `1.064` panels,
+`intellicenter.color_sync` is currently refused before anything is sent
+([pyintellicenter #134](https://github.com/joyfulhouse/pyintellicenter/issues/134)).
+Even when it runs, a successful Sync keeps each light's reported effect.
+Re-sending that same effect afterwards is ignored. To be sure of a light's
+colour, re-sequence it through a different effect as above.
 
 ### Evening Spa Warmup
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.13.0b1] - 2026-12-06
+
+### Changed
+
+- Require `pyintellicenter==0.3.3b1` (outage record and colour-state docs, #132).
+
 ### Added
 
 - `intellicenter_reconnected` event, fired after every panel-connection outage,
@@ -523,7 +529,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.2...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0b1...HEAD
+[3.13.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.2...v3.13.0b1
 [3.12.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.1...v3.12.2
 [3.12.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.0...v3.12.1
 [3.12.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.11.1...v3.12.0

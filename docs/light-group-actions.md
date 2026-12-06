@@ -38,10 +38,12 @@ different effect, wait 30 s, the wanted effect, wait 30 s. The README section
 "Recovering GloBrite Colours After a Possible Power Loss" has a production
 sample.
 
-Color Sync is not that recovery. It currently refuses real panels before
-dispatch because the firmware gate compares the raw `VER` text
+Color Sync is not that recovery. Until 3.13.1 (pyintellicenter 0.3.4) it
+refused real panels before dispatch because the firmware gate compared the raw
+`VER` text
 ([pyintellicenter #134](https://github.com/joyfulhouse/pyintellicenter/issues/134)).
-Even when it runs, it keeps each light's `USE`. See the library's
+When it runs, it keeps each light's `USE`, and its physical result on these
+fixtures has not been measured. See the library's
 [LIGHT_COLOR_STATE.md](https://github.com/joyfulhouse/pyintellicenter/blob/main/docs/LIGHT_COLOR_STATE.md).
 
 ## Why Set, Swim, and broader Sync remain unavailable

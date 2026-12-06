@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.13.1] - 2026-12-06
+
+### Fixed
+
+- Color Sync was always refused on real panels, because their firmware
+  version reads `IC: 1.064 , ICWEB:...` and was compared verbatim to `1.064`
+  (pyintellicenter #134).
+  - The integration's eligibility check now asks pyintellicenter's
+    `get_light_group_capabilities()` instead of duplicating the gate.
+  - The integration now requires `pyintellicenter==0.3.4`, which parses the
+    IC version in both library gates. Every other Sync gate is unchanged.
+  - The physical result of Sync on GloBrite fixtures is still unmeasured on
+    hardware.
+
 ## [3.13.0] - 2026-12-06
 
 ### Changed
@@ -554,7 +568,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...HEAD
+[3.13.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...v3.13.1
 [3.13.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0b1...v3.13.0
 [3.13.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.2...v3.13.0b1
 [3.12.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.1...v3.12.2

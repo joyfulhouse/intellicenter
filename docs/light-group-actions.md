@@ -22,16 +22,27 @@ offline review cannot enable another action, firmware, or topology.
 ## Colour state and recovery (pyintellicenter #132)
 
 A light's `effect` is IntelliCenter's last *commanded* effect (`USE`), not a
-measurement. A panel power interruption can desynchronise GloBrite fixtures
-without any change in reported state, and firmware `1.064` cannot report that
-the panel restarted. The integration therefore fires `intellicenter_reconnected`
-with `outage_seconds` after every outage, so automations can mark colour
-unverified. Color Sync still rejects the children-on/group-off state. The
-documented recovery is: turn both members off, run Color Sync, turn the group
-off, then turn each member on again with its effect (README "Recovering
-GloBrite Colours After a Possible Power Loss"). The library's
-[LIGHT_COLOR_STATE.md](https://github.com/joyfulhouse/pyintellicenter/blob/main/docs/LIGHT_COLOR_STATE.md)
-lists the device runs that would confirm the physical outcome. None was run.
+measurement. Owner-authorized runs on firmware `1.064` found:
+
+- `USE` updates within about 1 s, while a GloBrite fixture needs about 16 s
+  to change colour.
+- Power off before about 15 s leaves the old colour.
+- A plain turn-on resumes the fixture's physical colour.
+- Re-sending the current effect is ignored.
+- A *different* effect re-sequences the fixture absolutely.
+
+Firmware `1.064` cannot report a panel restart. The integration therefore fires
+`intellicenter_reconnected` with `outage_seconds` after every outage, so
+automations can mark colour unverified and then re-sequence each light: a
+different effect, wait 30 s, the wanted effect, wait 30 s. The README section
+"Recovering GloBrite Colours After a Possible Power Loss" has a production
+sample.
+
+Color Sync is not that recovery. It currently refuses real panels before
+dispatch because the firmware gate compares the raw `VER` text
+([pyintellicenter #134](https://github.com/joyfulhouse/pyintellicenter/issues/134)).
+Even when it runs, it keeps each light's `USE`. See the library's
+[LIGHT_COLOR_STATE.md](https://github.com/joyfulhouse/pyintellicenter/blob/main/docs/LIGHT_COLOR_STATE.md).
 
 ## Why Set, Swim, and broader Sync remain unavailable
 

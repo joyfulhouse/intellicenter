@@ -19,6 +19,20 @@ documents the remaining device requirements. The diagnostic fixtures are
 regression reconstructions, not newly captured device evidence. Passing an
 offline review cannot enable another action, firmware, or topology.
 
+## Colour state and recovery (pyintellicenter #132)
+
+A light's `effect` is IntelliCenter's last *commanded* effect (`USE`), not a
+measurement. A panel power interruption can desynchronise GloBrite fixtures
+without any change in reported state, and firmware `1.064` cannot report that
+the panel restarted. The integration therefore fires `intellicenter_reconnected`
+with `outage_seconds` after every outage, so automations can mark colour
+unverified. Color Sync still rejects the children-on/group-off state. The
+documented recovery is: turn both members off, run Color Sync, turn the group
+off, then turn each member on again with its effect (README "Recovering
+GloBrite Colours After a Possible Power Loss"). The library's
+[LIGHT_COLOR_STATE.md](https://github.com/joyfulhouse/pyintellicenter/blob/main/docs/LIGHT_COLOR_STATE.md)
+lists the device runs that would confirm the physical outcome. None was run.
+
 ## Why Set, Swim, and broader Sync remain unavailable
 
 The [device investigation](superpowers/evidence/2026-07-14-light-group-protocol.md)

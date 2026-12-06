@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `intellicenter_reconnected` event, fired after every panel-connection outage,
+  with `disconnected_at`, `reconnected_at` and `outage_seconds`. The most recent
+  outage is also included in diagnostics. IntelliCenter cannot report a panel
+  restart, so automations should treat each event as a possible power loss.
+  Example: marking GloBrite colours unverified (pyintellicenter #132).
+
+### Documentation
+
+- A light's `effect` is the last commanded effect, not a measurement. Added a
+  Color Sync recovery recipe for individually driven GloBrite members: turn
+  both off, sync, turn the group off, restore each member. Clarified that the
+  Sync prestate includes the group itself.
+
 ## [3.12.2] - 2026-10-27
 
 ### Documentation

@@ -283,6 +283,26 @@ automation:
                   message: "The integration has not provided connection status for five minutes. Check Home Assistant setup and the network; this does not prove a panel outage."
 ```
 
+### Reconnect Event
+
+Each time the integration re-establishes the panel connection after an outage,
+it fires an `intellicenter_reconnected` event:
+
+| Field | Meaning |
+| --- | --- |
+| `config_entry_id` | The IntelliCenter config entry that reconnected |
+| `disconnected_at` | UTC ISO timestamp of the first observed disconnect, or `null` if none was observed |
+| `reconnected_at` | UTC ISO timestamp of the reconnect |
+| `outage_seconds` | Outage length in seconds (one decimal), or `null` |
+
+IntelliCenter does not report whether the panel itself restarted (firmware
+`1.064` has no uptime or boot counter), so this event cannot tell a panel power
+loss from a network interruption. Treat every event as a *possible* panel
+restart, and use `outage_seconds` as a threshold if short blips should be
+ignored. A panel restart that happens while Home Assistant is itself restarting
+produces no event. The most recent outage also appears under
+`connection_state.last_outage` in the integration's diagnostics.
+
 ## Automation Examples
 
 ### Color Sync for a GloBrite Light Group
@@ -301,8 +321,9 @@ action:
 
 Color Sync is intentionally limited to the hardware-confirmed safety envelope:
 firmware `1.064`, one complete light group containing exactly two distinct
-GloBrite members, and a uniform starting state in which both members are all off
-or all on. Color Set, Color Swim, and member-position controls are not exposed.
+GloBrite members, and a uniform starting state in which the group and both
+members are all off or all on. The common state where both members are on but
+the group itself is off is rejected; turn both members off first (see below). Color Set, Color Swim, and member-position controls are not exposed.
 
 The call is synchronous. On the observed firmware it usually takes roughly
 96-97 seconds plus request latency because it waits for the physical action, a
@@ -319,6 +340,88 @@ dispatch started but IntelliCenter did not respond, so the action may have run.
 An acknowledged or visibly started but incomplete outcome means authoritative
 completion could not be confirmed. For either uncertain or incomplete outcomes,
 inspect the lights and panel state before retrying.
+
+### Light Colour Is the Last Commanded Effect
+
+A colour light's `effect` (and its raw `USE` attribute) is the effect
+IntelliCenter last *commanded*. It is not measured from the fixture.
+GloBrite lights give no feedback, and a power interruption to the panel or the
+lights can leave a fixture showing a different colour while Home Assistant and
+the Pentair app still report the old one. Avoid setting an effect and turning
+the same light off within a few seconds. GloBrite colour changes are
+sequenced through power, and no safe minimum delay has been measured yet.
+
+### Recovering GloBrite Colours After a Possible Power Loss
+
+Color Sync is the only validated way to re-align the fixtures. It needs the
+group and both members off, so run it when the lights are not in use. Mark
+colours unverified on reconnect:
+
+```yaml
+automation:
+  - alias: "Pool lights: colour unverified after panel outage"
+    triggers:
+      - trigger: event
+        event_type: intellicenter_reconnected
+    conditions:
+      - "{{ trigger.event.data.outage_seconds is none or trigger.event.data.outage_seconds > 60 }}"
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.pool_light_colour_unverified
+```
+
+Then resync from a script you run (or schedule) while nobody is using the
+lights. It restores each member's previous on/off state and effect afterwards:
+
+```yaml
+script:
+  pool_light_resync:
+    mode: single
+    variables:
+      members: [light.spa_light, light.pool_light]
+      previous: >-
+        {{ members | map('states') | list }}
+      effects: >-
+        {{ members | map('state_attr', 'effect') | list }}
+    sequence:
+      - action: light.turn_off
+        target:
+          entity_id: "{{ members }}"
+      - wait_template: >-
+          {{ (members + ['light.pool_light_group']) | map('states')
+             | select('ne', 'off') | list | count == 0 }}
+        timeout: "00:00:30"
+        continue_on_timeout: false
+      - action: intellicenter.color_sync
+        target:
+          entity_id: light.pool_light_group
+      # A successful Sync leaves the group and both members on.
+      - action: light.turn_off
+        target:
+          entity_id: light.pool_light_group
+      - delay: 5
+      - repeat:
+          for_each: "{{ range(members | count) | list }}"
+          sequence:
+            - if: "{{ previous[repeat.item] == 'on' }}"
+              then:
+                - action: light.turn_on
+                  target:
+                    entity_id: "{{ members[repeat.item] }}"
+                  data: >-
+                    {{ {'effect': effects[repeat.item]} if effects[repeat.item] else {} }}
+                - delay: 5
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.pool_light_colour_unverified
+```
+
+Sync keeps each member's reported effect. Whether the fixtures then physically
+show those effects has not yet been confirmed on hardware
+([pyintellicenter #132](https://github.com/joyfulhouse/pyintellicenter/issues/132)).
+Check the lights after the first run. If Color Sync reports an uncertain or
+incomplete outcome, inspect the lights before running it again.
 
 ### Evening Spa Warmup
 

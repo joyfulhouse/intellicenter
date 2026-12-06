@@ -109,6 +109,7 @@ async def async_get_config_entry_diagnostics(
         # Include connection state
         connection_state: dict[str, Any] = {
             "connected": coordinator.connected,
+            "last_outage": coordinator.last_outage,
         }
 
         # Include connection metrics for observability if available

@@ -10,14 +10,17 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 import logging
 import re
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 from pyintellicenter import (
     # Attribute constants for tracking
     ACT_ATTR,
@@ -112,6 +115,7 @@ from .const import (
     DEFAULT_TRANSPORT,
     DNTSTP_ATTR,
     DOMAIN,
+    EVENT_RECONNECTED,
     LIMIT_ATTR,
     MANHT_ATTR,
     PORT_ATTR,
@@ -311,6 +315,9 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
     """
 
     config_entry: ConfigEntry
+    # Most recent completed panel-connection outage, as fired with
+    # EVENT_RECONNECTED; ``None`` until the first reconnect.
+    last_outage: dict[str, Any] | None = None
 
     def __init__(
         self,
@@ -400,6 +407,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         # is ignored - the seed captures that full initial object set instead.
         self._known_objnams: set[str] = set()
         self._started = False
+        self.last_outage = None
         self._new_objects_listeners: list[NewObjectsListener] = []
         self._removed_objects_listeners: list[RemovedObjectsListener] = []
         # Runtime-added objects may receive tracked attributes across multiple
@@ -1102,6 +1110,9 @@ class _CoordinatorConnectionHandler(ICConnectionHandler):
         """
         super().__init__(controller, time_between_reconnects=time_between_reconnects)
         self._coordinator = coordinator
+        # (UTC wall time, monotonic) of the first disconnect of the current
+        # outage; several disconnect paths can fire for one dead link.
+        self._outage_started: tuple[datetime, float] | None = None
 
     @callback
     def _on_disconnect(
@@ -1111,6 +1122,8 @@ class _CoordinatorConnectionHandler(ICConnectionHandler):
         if not self._stopped:
             self._coordinator.async_invalidate_calibration()
             self._coordinator.async_invalidate_advanced_settings()
+            if self._outage_started is None and self._coordinator._started:
+                self._outage_started = (dt_util.utcnow(), time.monotonic())
         super()._on_disconnect(controller, exc)
 
     def on_started(self, controller: ICBaseController) -> None:
@@ -1131,6 +1144,29 @@ class _CoordinatorConnectionHandler(ICConnectionHandler):
         prop_name = system_info.prop_name if system_info else "Unknown"
         _LOGGER.info("Reconnected to IntelliCenter: '%s'", prop_name)
         self._coordinator.async_set_connection_state(True)
+        self._async_publish_outage()
+
+    @callback
+    def _async_publish_outage(self) -> None:
+        """Record the finished outage and fire ``intellicenter_reconnected``.
+
+        The panel cannot say whether it restarted, so this reports only the
+        client-side outage. ``disconnected_at``/``outage_seconds`` are ``None``
+        when no disconnect was observed for this reconnect.
+        """
+        started = self._outage_started
+        self._outage_started = None
+        reconnected_at = dt_util.utcnow()
+        outage: dict[str, Any] = {
+            "config_entry_id": self._coordinator.config_entry.entry_id,
+            "disconnected_at": started[0].isoformat() if started else None,
+            "reconnected_at": reconnected_at.isoformat(),
+            "outage_seconds": (
+                round(max(0.0, time.monotonic() - started[1]), 1) if started else None
+            ),
+        }
+        self._coordinator.last_outage = outage
+        self._coordinator.hass.bus.async_fire(EVENT_RECONNECTED, outage)
 
     @callback
     def on_retrying(self, delay: int) -> None:

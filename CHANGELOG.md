@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Color Sync eligibility check now asks pyintellicenter's
+  `get_light_group_capabilities()` instead of comparing the raw firmware
+  `VER` to `1.064` itself. Real panels report `IC: 1.064 , ICWEB:...`, so the
+  duplicate check always refused (pyintellicenter #134). Color Sync becomes
+  available once the integration requires a pyintellicenter release that
+  includes the library fix.
+
 ## [3.13.0] - 2026-12-06
 
 ### Changed

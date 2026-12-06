@@ -29,6 +29,7 @@ from pyintellicenter import (
     VER_ATTR,
     ICError,
     ICLightGroupError,
+    LightGroupAction,
     PoolObject,
 )
 
@@ -87,19 +88,15 @@ def _is_complete_color_light_group(
 def _is_color_sync_eligible(
     coordinator: IntelliCenterCoordinator, parent: PoolObject
 ) -> bool:
-    """Return whether the group matches the evidence-scoped Color Sync gate."""
-    children = _complete_light_group_children(coordinator, parent)
-    system_info = coordinator.system_info
-    return bool(
-        system_info is not None
-        and system_info.sw_version == "1.064"
-        and children is not None
-        and len(children) == 2
-        and all(
-            child.objtype == CIRCUIT_TYPE and child.subtype == "GLOW"
-            for child in children
-        )
-    )
+    """Return whether the library validates Color Sync for this group.
+
+    The library owns the evidence-scoped gate (firmware, transport, topology)
+    and decides from cached state without network I/O. Re-implementing it here
+    let the two drift: both compared the raw ``VER`` text to ``1.064``, which
+    real panels never report (pyintellicenter#134).
+    """
+    capabilities = coordinator.controller.get_light_group_capabilities(parent.objnam)
+    return LightGroupAction.SYNC in capabilities.validated_actions
 
 
 def _build_entities(

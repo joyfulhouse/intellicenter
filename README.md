@@ -137,7 +137,7 @@ After setup, configure connection settings:
 | **Chemistry** | Sensors, Number | pH, ORP, tank levels, setpoints (IntelliChem) |
 | **Heat Pumps** | Climate | UltraTemp heating/cooling with presets |
 | **Heaters** | Binary Sensor, Water Heater | Running status; HCOMBO (UltraTemp ETi Hybrid) Gas/Heat Pump/Hybrid/Dual modes |
-| **Schedules** | Binary Sensor | Active status (disabled by default) |
+| **Schedules** | Binary Sensor, Switch | Active status and schedule details (disabled by default); the schedule switch (disabled by default) shows the panel-reported enabled state only. Turning it on or off raises an error and sends nothing, because the panel's local API does not yet support enabling or disabling schedules ([#218](https://github.com/joyfulhouse/intellicenter/issues/218)); use the Pentair app |
 | **System** | Switch, Binary Sensor, Sensors | Vacation mode, freeze protection, temperatures, System Mode (`auto`/`service`/`timeout`), "Not in Auto" problem indicator, firmware advisories (a Repairs warning is raised for firmware with documented issues, e.g. the pulled 2.x line) |
 | **Covers** | Cover | Pool cover position (`POSIT`) and open/close; availability follows the panel connection (STATUS never hides the entity); older firmware without position reporting shows unknown |
 

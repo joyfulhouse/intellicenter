@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "Este firmware IntelliCenter não reporta a posição da cobertura (sem atributo POSIT); abrir/fechar não é suportado. Atualize o firmware do painel para controlar a cobertura."
     },
+    "schedule_toggle_unsupported": {
+      "message": "Ainda não é possível ativar ou desativar uma programação do IntelliCenter a partir do Home Assistant: a API local do painel aceita a alteração, mas não a aplica. Use o aplicativo Pentair para ativar ou desativar a programação. Consulte {issue_url}."
+    },
     "invalid_heat_mode": {
       "message": "O modo de aquecimento selecionado não está disponível para este corpo d'água."
     },

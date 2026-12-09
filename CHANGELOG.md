@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The schedule enable/disable switch no longer pretends to work (#218).
+  IntelliCenter acknowledges the `SCHED.STATUS` write it sent but never
+  applies it, so the switch showed OFF while the schedule kept running. The
+  switch now always shows the panel-reported state, and turning it on or off
+  raises an error without sending anything. Use the Pentair app to enable or
+  disable schedules until the panel's real command is captured. The entity
+  and its ID are unchanged.
+
 ## [3.13.1] - 2026-12-06
 
 ### Fixed

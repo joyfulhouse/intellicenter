@@ -909,7 +909,7 @@ async def test_schedule_binary_sensor_state_mapping(
     expected: bool | None,
 ) -> None:
     """Schedule runtime state maps only canonical protocol ON/OFF values."""
-    schedule = PoolObject(
+    schedule = mock_coordinator.model.add_object(
         "SCHED1",
         {"OBJTYP": SCHED_TYPE, "SNAME": "Schedule", "ACT": raw_value},
     )
@@ -919,22 +919,16 @@ async def test_schedule_binary_sensor_state_mapping(
 
 async def test_schedule_sensor_details_and_disabled_default(
     hass: HomeAssistant,
-    pool_object_schedule: PoolObject,
-    pool_object_switch: PoolObject,
     mock_coordinator: MagicMock,
 ) -> None:
     """Schedule running sensor exposes complete details and circuit name."""
-    mock_coordinator.model.__getitem__ = MagicMock(
-        side_effect=lambda objnam: (
-            pool_object_switch if objnam == "CIRC01" else pool_object_schedule
-        )
-    )
+    schedule = mock_coordinator.model["SCHED1"]
     mock_coordinator.controller.get_schedule_circuit.return_value = "CIRC01"
     mock_coordinator.controller.get_schedule_days.return_value = "MTWRF"
     mock_coordinator.controller.get_schedule_start_time.return_value = "08:00"
     mock_coordinator.controller.get_schedule_stop_time.return_value = "10:00"
 
-    sensor = ScheduleBinarySensor(mock_coordinator, pool_object_schedule)
+    sensor = ScheduleBinarySensor(mock_coordinator, schedule)
     attrs = sensor.extra_state_attributes
 
     assert sensor.entity_registry_enabled_default is False
@@ -970,7 +964,7 @@ async def test_schedule_sensor_omits_missing_details(
     mock_coordinator: MagicMock,
 ) -> None:
     """Missing schedule detail fields are absent from state attributes."""
-    schedule = PoolObject(
+    schedule = mock_coordinator.model.add_object(
         "SCHED2",
         {"OBJTYP": SCHED_TYPE, "SNAME": "Incomplete", "ACT": "OFF"},
     )

@@ -60,6 +60,7 @@ from pyintellicenter import (
 from . import (
     IntelliCenterConfigEntry,
     PoolEntity,
+    ScheduleEntity,
     async_setup_pool_entities,
     protocol_on_off,
 )
@@ -545,7 +546,7 @@ class HeaterBinarySensor(PoolEntity, BinarySensorEntity):
 # -------------------------------------------------------------------------------------
 
 
-class ScheduleBinarySensor(PoolEntity, BinarySensorEntity):
+class ScheduleBinarySensor(ScheduleEntity, BinarySensorEntity):
     """Representation of a schedule status sensor.
 
     Shows whether a schedule is currently active (running).
@@ -581,14 +582,11 @@ class ScheduleBinarySensor(PoolEntity, BinarySensorEntity):
         return {circuit: {SNAME_ATTR}} if circuit else {}
 
     @property
-    def is_on(self) -> bool | None:
-        """Return true if the schedule is currently active."""
-        return protocol_on_off(self._pool_object[self._attribute_key])
-
-    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return schedule configuration details when available."""
         attributes = super().extra_state_attributes
+        if not attributes:
+            return attributes
         objnam = self._pool_object.objnam
 
         circuit = self._controller.get_schedule_circuit(objnam)
@@ -622,9 +620,8 @@ class ScheduleBinarySensor(PoolEntity, BinarySensorEntity):
 
     def isUpdated(self, updates: dict[str, dict[str, Any]]) -> bool:
         """Return true when running state or schedule details change."""
-        return self._check_attributes_updated(
+        return super().isUpdated(updates) or self._check_attributes_updated(
             updates,
-            ACT_ATTR,
             CIRCUIT_ATTR,
             DAY_ATTR,
             TIME_ATTR,

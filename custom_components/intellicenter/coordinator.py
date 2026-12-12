@@ -1050,7 +1050,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
 
 
 class _CoordinatorModelController(ICModelController):
-    """Retain explicit CALIB observations suppressed by library diff filtering."""
+    """Track connection-scoped schedule and calibration observations."""
 
     def __init__(
         self,
@@ -1070,6 +1070,12 @@ class _CoordinatorModelController(ICModelController):
             transport=transport,
         )
         self._coordinator = coordinator
+
+    async def start(self) -> None:
+        """Require fresh enabled and running flags on each subscription."""
+        for schedule in self._model.get_by_type(SCHED_TYPE):
+            schedule.update({STATUS_ATTR: None, ACT_ATTR: None})
+        await super().start()
 
     def _apply_updates(
         self, changes_as_list: list[ObjectEntry]

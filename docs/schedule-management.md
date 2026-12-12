@@ -14,6 +14,9 @@ optimistic override. Both turn-on and turn-off raise an error and send nothing.
 The switches retain their unique IDs and remain disabled by default. Use the
 Pentair app to enable or disable schedules. The running sensor uses ACT, a
 distinct observation. Missing or malformed states remain unknown.
+After reconnect, each flag stays unknown until reported on the new connection.
+An omitted STATUS is not evidence that the schedule has been disabled, and an
+omitted ACT does not establish that it stopped running.
 Circuit/day/time/heating details are observations, not an editable schema.
 Time getters return panel values unchanged, without timezone conversion.
 

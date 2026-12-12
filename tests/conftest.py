@@ -568,7 +568,6 @@ def mock_coordinator(
         return_value={"primary": 50, "secondary": 50}
     )
     mock_controller.is_vacation_mode = MagicMock(return_value=False)
-    mock_controller.is_schedule_enabled = MagicMock(return_value=False)
     mock_controller.get_schedule_circuit = MagicMock(return_value=None)
     mock_controller.get_schedule_days = MagicMock(return_value=None)
     mock_controller.get_schedule_start_time = MagicMock(return_value=None)

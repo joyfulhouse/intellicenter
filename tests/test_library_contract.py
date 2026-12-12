@@ -62,7 +62,6 @@ CONTROLLER_METHODS = (
     "has_chem_alert",
     "is_body_cooling",
     "is_body_heating",
-    "is_schedule_enabled",
     "is_vacation_mode",
     "refresh_pump_circuit_speed",
     "request_changes",

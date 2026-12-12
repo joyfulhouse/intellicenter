@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Schedule enabled and running states now show unknown when reconnect
+  omits the corresponding field. Removed or replaced schedules no longer
+  report a false disabled state. Toggling remains unsupported (#218).
 - Climate and water heater entities use native temperature properties on
   Home Assistant 2026.11 and later, avoiding deprecation warnings while
   preserving display-unit conversion on older installations (#217).

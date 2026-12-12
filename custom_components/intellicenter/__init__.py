@@ -30,6 +30,8 @@ from pyintellicenter import (
     CIRCUIT_TYPE,
     HEATER_TYPE,
     LISTORD_ATTR,
+    OBJTYP_ATTR,
+    SCHED_TYPE,
     STATUS_ATTR,
     STATUS_OFF,
     STATUS_ON,
@@ -1000,6 +1002,39 @@ class PoolEntity(CoordinatorEntity[IntelliCenterCoordinator], Entity):
             return float(value)
         except (ValueError, TypeError):
             return None
+
+
+class ScheduleEntity(PoolEntity):
+    """Read only the bound schedule, never a replacement sharing its ID."""
+
+    @property
+    def _current_schedule(self) -> bool:
+        schedule = self._pool_object
+        return (
+            schedule.objtype == SCHED_TYPE
+            and self.coordinator.model[schedule.objnam] is schedule
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        """Report the canonical enabled or running flag independently."""
+        if not self._current_schedule:
+            return None
+        return protocol_on_off(self._pool_object[self._attribute_key])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Do not expose stale or malformed status as panel state."""
+        if not self._current_schedule:
+            return {}
+        attributes = super().extra_state_attributes
+        if protocol_on_off(self._pool_object[STATUS_ATTR]) is None:
+            attributes.pop("Status", None)
+        return attributes
+
+    def isUpdated(self, updates: dict[str, dict[str, Any]]) -> bool:
+        """Also re-render if the panel repurposes this object ID."""
+        return self._check_attributes_updated(updates, self._attribute_key, OBJTYP_ATTR)
 
 
 # -------------------------------------------------------------------------------------

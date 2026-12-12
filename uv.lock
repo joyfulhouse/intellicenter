@@ -1185,7 +1185,7 @@ wheels = [
 
 [[package]]
 name = "intellicenter"
-version = "3.12.1"
+version = "3.13.2"
 source = { virtual = "." }
 dependencies = [
     { name = "homeassistant" },
@@ -1207,7 +1207,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "homeassistant", specifier = ">=2025.11.3" },
-    { name = "pyintellicenter", specifier = "==0.3.1" },
+    { name = "pyintellicenter", specifier = "==0.3.4" },
 ]
 
 [package.metadata.requires-dev]
@@ -1913,16 +1913,16 @@ wheels = [
 
 [[package]]
 name = "pyintellicenter"
-version = "0.3.1"
+version = "0.3.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "orjson" },
     { name = "websockets" },
     { name = "zeroconf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/24/d1/1e5b6571dac05dda4637832563765a4e14a466c68f80aa75119354905b35/pyintellicenter-0.3.1.tar.gz", hash = "sha256:8220d3e245eda82c633dc86697ba8107580cf45dd945de781be01ebe951da6db", size = 100705, upload-time = "2026-10-23T19:31:23.835Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/7b/f3f53136cc51533808e3dae72f22a03e26d710de62d944238f38e899c17d/pyintellicenter-0.3.4.tar.gz", hash = "sha256:4797c6d13d1fc70e03e6e95c3dd943876fe8ae1727e967b3903a41536371ec2f", size = 105674, upload-time = "2026-12-06T17:32:41.013Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/91/39/a7adea8137d1040235acc8e64de69ea3e5b80de18bde20e5d0c8960942e7/pyintellicenter-0.3.1-py3-none-any.whl", hash = "sha256:00e2d0f7f6b49d60dcf6bdccdd8b726aa9b87b998d5e2a65d7e602b9fd5ad85e", size = 118197, upload-time = "2026-10-23T19:31:22.376Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/a9/f1745943e23700f8998fe722e92ab1f9b13e2536c68057b05261cbdf062a/pyintellicenter-0.3.4-py3-none-any.whl", hash = "sha256:ae0e7a312a516888b0d0f7404305096159b00c691cb955f56b1c843dbc93b4c0", size = 123651, upload-time = "2026-12-06T17:32:39.588Z" },
 ]
 
 [[package]]

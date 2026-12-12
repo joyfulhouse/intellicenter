@@ -7,6 +7,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.13.2] - 2026-12-09
+
+### Fixed
+
+- The schedule enable/disable switch no longer pretends to work (#218).
+  IntelliCenter acknowledges the `SCHED.STATUS` write it sent but never
+  applies it, so the switch showed OFF while the schedule kept running. The
+  switch now always shows the panel-reported state, and turning it on or off
+  raises an error without sending anything. Use the Pentair app to enable or
+  disable schedules until the panel's real command is captured. The entity
+  and its ID are unchanged.
+
+## [3.13.1] - 2026-12-06
+
+### Fixed
+
+- Color Sync was always refused on real panels, because their firmware
+  version reads `IC: 1.064 , ICWEB:...` and was compared verbatim to `1.064`
+  (pyintellicenter #134).
+  - The integration's eligibility check now asks pyintellicenter's
+    `get_light_group_capabilities()` instead of duplicating the gate.
+  - The integration now requires `pyintellicenter==0.3.4`, which parses the
+    IC version in both library gates. Every other Sync gate is unchanged.
+  - The physical result of Sync on GloBrite fixtures is still unmeasured on
+    hardware.
+
+## [3.13.0] - 2026-12-06
+
+### Changed
+
+- Require stable `pyintellicenter==0.3.3`. 3.13.0b1 soaked about 9.5 hours in
+  production on HA 2026.12.0 with firmware 1.064. It reloaded cleanly across
+  five HA restarts with zero failed requests. No panel outage occurred, so
+  `intellicenter_reconnected` was covered by tests only, not exercised on
+  hardware.
+
+### Documentation
+
+- Corrected GloBrite guidance with owner-authorized device results
+  (pyintellicenter #132):
+  - `effect` updates within about 1 s, but the light takes about 16 s to
+    change. Wait at least 30 s before turning it off or sending another
+    effect.
+  - Re-sending the current effect is ignored. A different effect repairs a
+    desync.
+- Replaced the Color Sync recovery recipe with a production-derived,
+  scrubbed sample: an `intellicenter_reconnected`-driven "colour unverified"
+  automation and a per-light re-sequence script.
+- Documented that Color Sync is currently refused on real panels
+  (pyintellicenter #134).
+
+## [3.13.0b1] - 2026-12-06
+
+### Changed
+
+- Require `pyintellicenter==0.3.3b1` (outage record and colour-state docs, #132).
+
+### Added
+
+- `intellicenter_reconnected` event, fired after every panel-connection outage,
+  with `disconnected_at`, `reconnected_at` and `outage_seconds`. The most recent
+  outage is also included in diagnostics. IntelliCenter cannot report a panel
+  restart, so automations should treat each event as a possible power loss.
+  Example: marking GloBrite colours unverified (pyintellicenter #132).
+
+### Documentation
+
+- A light's `effect` is the last commanded effect, not a measurement. Added a
+  Color Sync recovery recipe for individually driven GloBrite members: turn
+  both off, sync, turn the group off, restore each member. Clarified that the
+  Sync prestate includes the group itself.
+
+## [3.12.2] - 2026-10-27
+
 ### Documentation
 
 - Document panel alert-preference configuration dependencies, critical/unknown
@@ -15,6 +89,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Reconcile stale temperature aliases and IntelliChlor salt through periodic
+  authoritative readback with pyintellicenter 0.3.2. Push updates remain the
+  immediate path; the default reconciliation interval is 60 seconds (bounds
+  and batching follow the library design). SOURCE and PROBE remain independent.
+  Salt staleness has not been attributed to the same cause; see the
+  [issue #212 RCA](https://github.com/joyfulhouse/intellicenter/issues/212#issuecomment-6422806614).
+  Software tests do not validate physical firmware behavior.
 - Redact local permission credentials recursively in Home Assistant diagnostics,
   including mixed-case keys and the unloaded-entry path; omit potentially
   sensitive exception text. Raw controller/model values remain unchanged.
@@ -499,7 +580,12 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.1...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...HEAD
+[3.13.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...v3.13.2
+[3.13.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...v3.13.1
+[3.13.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0b1...v3.13.0
+[3.13.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.2...v3.13.0b1
+[3.12.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.1...v3.12.2
 [3.12.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.0...v3.12.1
 [3.12.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.11.1...v3.12.0
 [3.12.0b2]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.0b1...v3.12.0b2

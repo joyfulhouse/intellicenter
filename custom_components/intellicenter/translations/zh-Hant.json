@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "此 IntelliCenter 韌體不回報泳池蓋位置(無 POSIT 屬性);不支援開啟/關閉。請更新面板韌體以控制泳池蓋。"
     },
+    "schedule_toggle_unsupported": {
+      "message": "尚不支援從 Home Assistant 啟用或停用 IntelliCenter 排程：面板的本機 API 會接受變更，但不會套用。請使用 Pentair 應用程式啟用或停用該排程。參見 {issue_url}。"
+    },
     "invalid_heat_mode": {
       "message": "所選加熱模式不適用於該水體。"
     },

@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "Diese IntelliCenter-Firmware meldet keine Abdeckungsposition (kein POSIT-Attribut); Öffnen/Schließen wird nicht unterstützt. Aktualisieren Sie die Panel-Firmware, um die Abdeckung zu steuern."
     },
+    "schedule_toggle_unsupported": {
+      "message": "Das Aktivieren oder Deaktivieren eines IntelliCenter-Zeitplans aus Home Assistant wird noch nicht unterstützt: Die lokale API des Panels nimmt die Änderung an, wendet sie aber nicht an. Verwenden Sie die Pentair-App, um den Zeitplan zu aktivieren oder zu deaktivieren. Siehe {issue_url}."
+    },
     "invalid_heat_mode": {
       "message": "Der ausgewählte Heizmodus ist für dieses Becken nicht verfügbar."
     },

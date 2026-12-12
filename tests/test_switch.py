@@ -17,7 +17,7 @@ from pyintellicenter import (
 )
 import pytest
 
-from custom_components.intellicenter.const import MANHT_ATTR
+from custom_components.intellicenter.const import DOMAIN, MANHT_ATTR
 from custom_components.intellicenter.switch import (
     ManualHeatSwitch,
     PoolBody,
@@ -453,31 +453,67 @@ async def test_schedule_switch_state_mapping(
     assert switch.is_on is expected
 
 
-async def test_schedule_switch_write_paths(
+@pytest.mark.parametrize(
+    ("raw_status", "expected"),
+    [("ON", True), ("OFF", False)],
+)
+@pytest.mark.parametrize("action", ["async_turn_on", "async_turn_off"])
+async def test_schedule_switch_refuses_toggle_without_writing(
     hass: HomeAssistant,
     mock_coordinator: MagicMock,
     mock_write_ha_state: MagicMock,
+    raw_status: str,
+    expected: bool,
+    action: str,
 ) -> None:
-    """Schedule enable and disable write STATUS ON/OFF to the schedule object."""
+    """Schedule toggles raise and send nothing; state stays panel-reported (#218).
+
+    The panel acknowledges SETPARAMLIST writes of SCHED.STATUS without
+    applying them, so the switch must neither send that write nor render an
+    optimistic state that hides the schedule still being enabled.
+    """
     schedule = PoolObject(
-        "SCHED2",
-        {"OBJTYP": SCHED_TYPE, "SNAME": "Spa", "STATUS": "OFF"},
+        "SCH00",
+        {"OBJTYP": SCHED_TYPE, "SNAME": "Pool", "STATUS": raw_status},
+    )
+    mock_coordinator.controller.is_schedule_enabled.side_effect = lambda objnam: (
+        schedule[STATUS_ATTR] == "ON"
     )
     switch = PoolSchedule(mock_coordinator, schedule)
     switch.hass = hass
 
-    await switch.async_turn_on()
+    with pytest.raises(HomeAssistantError) as err:
+        await getattr(switch, action)()
     await hass.async_block_till_done()
-    mock_coordinator.controller.request_changes.assert_called_once_with(
-        "SCHED2", {STATUS_ATTR: "ON"}
-    )
 
-    mock_coordinator.controller.request_changes.reset_mock()
-    await switch.async_turn_off()
-    await hass.async_block_till_done()
-    mock_coordinator.controller.request_changes.assert_called_once_with(
-        "SCHED2", {STATUS_ATTR: "OFF"}
+    assert err.value.translation_domain == DOMAIN
+    assert err.value.translation_key == "schedule_toggle_unsupported"
+    assert err.value.translation_placeholders == {
+        "issue_url": "https://github.com/joyfulhouse/intellicenter/issues/218"
+    }
+    mock_coordinator.controller.request_changes.assert_not_called()
+    mock_coordinator.controller.send_cmd.assert_not_called()
+    mock_write_ha_state.assert_not_called()
+    assert switch._optimistic_state is None
+    assert switch.is_on is expected
+    assert switch.extra_state_attributes["Status"] == raw_status
+
+
+async def test_schedule_switch_ignores_stale_optimistic_state(
+    hass: HomeAssistant,
+    mock_coordinator: MagicMock,
+) -> None:
+    """Panel STATUS wins even if an optimistic value were ever left behind."""
+    schedule = PoolObject(
+        "SCH00",
+        {"OBJTYP": SCHED_TYPE, "SNAME": "Pool", "STATUS": "ON"},
     )
+    mock_coordinator.controller.is_schedule_enabled.return_value = True
+    switch = PoolSchedule(mock_coordinator, schedule)
+
+    switch._optimistic_state = False
+
+    assert switch.is_on is True
 
 
 async def test_dont_stop_switch_creation_state_and_writes(

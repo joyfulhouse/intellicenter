@@ -44,9 +44,12 @@ from pyintellicenter import (
 from .const import (
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
+    CONF_TELEMETRY_ENABLED,
+    CONF_TELEMETRY_INTERVAL,
     CONF_TRANSPORT,
     DEFAULT_KEEPALIVE_INTERVAL,
     DEFAULT_RECONNECT_DELAY,
+    DEFAULT_TELEMETRY_INTERVAL,
     DEFAULT_TRANSPORT,
     DOMAIN,
 )
@@ -186,6 +189,11 @@ async def async_setup_entry(
         CONF_KEEPALIVE_INTERVAL, DEFAULT_KEEPALIVE_INTERVAL
     )
     reconnect_delay = entry.options.get(CONF_RECONNECT_DELAY, DEFAULT_RECONNECT_DELAY)
+    telemetry_interval = (
+        entry.options.get(CONF_TELEMETRY_INTERVAL, DEFAULT_TELEMETRY_INTERVAL)
+        if entry.options.get(CONF_TELEMETRY_ENABLED, True)
+        else None
+    )
 
     # Get transport type from entry data (defaults to TCP for backwards compatibility)
     transport = entry.data.get(CONF_TRANSPORT, DEFAULT_TRANSPORT)
@@ -197,6 +205,7 @@ async def async_setup_entry(
         host=entry.data[CONF_HOST],
         keepalive_interval=keepalive_interval,
         reconnect_delay=reconnect_delay,
+        telemetry_reconcile_interval=telemetry_interval,
         transport=transport,
     )
 

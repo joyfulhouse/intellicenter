@@ -77,11 +77,15 @@
         "description": "Configure as configurações de conexão para seu sistema IntelliCenter.\n\nConectado a: {host}",
         "data": {
           "keepalive_interval": "Intervalo de keepalive (segundos)",
-          "reconnect_delay": "Atraso inicial de reconexão (segundos)"
+          "reconnect_delay": "Atraso inicial de reconexão (segundos)",
+          "telemetry_enabled": "Atualizar leituras de temperatura e salinidade",
+          "telemetry_interval": "Intervalo de atualização (segundos)"
         },
         "data_description": {
           "keepalive_interval": "Com que frequência enviar consultas keepalive para manter a conexão. Intervalo: 30-300 segundos.",
-          "reconnect_delay": "Atraso inicial antes de tentar reconectar após uma perda de conexão. Usa backoff exponencial. Intervalo: 10-120 segundos."
+          "reconnect_delay": "Atraso inicial antes de tentar reconectar após uma perda de conexão. Usa backoff exponencial. Intervalo: 10-120 segundos.",
+          "telemetry_enabled": "Quando desativado, as notificações continuam, mas as leituras podem ficar desatualizadas.",
+          "telemetry_interval": "30–900"
         }
       }
     }

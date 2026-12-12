@@ -8,10 +8,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+import voluptuous as vol
 
 from custom_components.intellicenter.const import (
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
+    CONF_TELEMETRY_ENABLED,
+    CONF_TELEMETRY_INTERVAL,
     CONF_TRANSPORT,
     DEFAULT_TRANSPORT,
     DOMAIN,
@@ -382,11 +385,25 @@ async def test_options_flow_init_and_save(hass: HomeAssistant) -> None:
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "init"
 
+    schema = result["data_schema"]
+    assert schema({})[CONF_TELEMETRY_ENABLED] is True
+    assert schema({})[CONF_TELEMETRY_INTERVAL] == 60
+    for interval in (30, 900):
+        assert (
+            schema({CONF_TELEMETRY_INTERVAL: interval})[CONF_TELEMETRY_INTERVAL]
+            == interval
+        )
+    for interval in (0, 29, 901):
+        with pytest.raises(vol.Invalid):
+            schema({CONF_TELEMETRY_INTERVAL: interval})
+
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {
             CONF_KEEPALIVE_INTERVAL: 120,
             CONF_RECONNECT_DELAY: 45,
+            CONF_TELEMETRY_ENABLED: False,
+            CONF_TELEMETRY_INTERVAL: 300,
         },
     )
 
@@ -394,10 +411,14 @@ async def test_options_flow_init_and_save(hass: HomeAssistant) -> None:
     assert result["data"] == {
         CONF_KEEPALIVE_INTERVAL: 120,
         CONF_RECONNECT_DELAY: 45,
+        CONF_TELEMETRY_ENABLED: False,
+        CONF_TELEMETRY_INTERVAL: 300,
     }
     assert entry.options == {
         CONF_KEEPALIVE_INTERVAL: 120,
         CONF_RECONNECT_DELAY: 45,
+        CONF_TELEMETRY_ENABLED: False,
+        CONF_TELEMETRY_INTERVAL: 300,
     }
 
 
@@ -417,6 +438,8 @@ async def test_options_flow_defaults_from_existing_options(
         options={
             CONF_KEEPALIVE_INTERVAL: 150,
             CONF_RECONNECT_DELAY: 60,
+            CONF_TELEMETRY_ENABLED: False,
+            CONF_TELEMETRY_INTERVAL: 90,
         },
     )
     entry.add_to_hass(hass)
@@ -432,6 +455,8 @@ async def test_options_flow_defaults_from_existing_options(
     }
     assert defaults[CONF_KEEPALIVE_INTERVAL] == 150
     assert defaults[CONF_RECONNECT_DELAY] == 60
+    assert defaults[CONF_TELEMETRY_ENABLED] is False
+    assert defaults[CONF_TELEMETRY_INTERVAL] == 90
 
 
 # -------------------------------------------------------------------------------------

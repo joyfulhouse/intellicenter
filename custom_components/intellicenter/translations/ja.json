@@ -77,11 +77,15 @@
         "description": "IntelliCenter システムの接続設定を構成します。\n\n接続先：{host}",
         "data": {
           "keepalive_interval": "キープアライブ間隔（秒）",
-          "reconnect_delay": "初期再接続遅延（秒）"
+          "reconnect_delay": "初期再接続遅延（秒）",
+          "telemetry_enabled": "水温・気温と塩分の測定値を更新",
+          "telemetry_interval": "更新間隔（秒）"
         },
         "data_description": {
           "keepalive_interval": "接続を維持するためにキープアライブクエリを送信する頻度。範囲：30〜300 秒。",
-          "reconnect_delay": "接続が失われた後、再接続を試みる前の初期遅延。指数バックオフを使用。範囲：10〜120 秒。"
+          "reconnect_delay": "接続が失われた後、再接続を試みる前の初期遅延。指数バックオフを使用。範囲：10〜120 秒。",
+          "telemetry_enabled": "無効にしてもプッシュ更新は継続しますが、測定値が古くなる可能性があります。",
+          "telemetry_interval": "30–900"
         }
       }
     }

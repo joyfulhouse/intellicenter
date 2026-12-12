@@ -51,15 +51,20 @@ except ImportError:
 from .const import (
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
+    CONF_TELEMETRY_ENABLED,
+    CONF_TELEMETRY_INTERVAL,
     CONF_TRANSPORT,
     DEFAULT_KEEPALIVE_INTERVAL,
     DEFAULT_RECONNECT_DELAY,
+    DEFAULT_TELEMETRY_INTERVAL,
     DEFAULT_TRANSPORT,
     DOMAIN,
     MAX_KEEPALIVE_INTERVAL,
     MAX_RECONNECT_DELAY,
+    MAX_TELEMETRY_INTERVAL,
     MIN_KEEPALIVE_INTERVAL,
     MIN_RECONNECT_DELAY,
+    MIN_TELEMETRY_INTERVAL,
     TRANSPORT_TCP,
     TRANSPORT_WEBSOCKET,
     TransportType,
@@ -637,6 +642,23 @@ class OptionsFlowHandler(OptionsFlow):
                         vol.Range(
                             min=MIN_RECONNECT_DELAY,
                             max=MAX_RECONNECT_DELAY,
+                        ),
+                    ),
+                    vol.Optional(
+                        CONF_TELEMETRY_ENABLED,
+                        default=self.config_entry.options.get(
+                            CONF_TELEMETRY_ENABLED, True
+                        ),
+                    ): bool,
+                    vol.Optional(
+                        CONF_TELEMETRY_INTERVAL,
+                        default=self.config_entry.options.get(
+                            CONF_TELEMETRY_INTERVAL, DEFAULT_TELEMETRY_INTERVAL
+                        ),
+                    ): vol.All(
+                        vol.Coerce(int),
+                        vol.Range(
+                            min=MIN_TELEMETRY_INTERVAL, max=MAX_TELEMETRY_INTERVAL
                         ),
                     ),
                 }

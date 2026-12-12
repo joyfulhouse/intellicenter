@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.components.sensor import SensorDeviceClass
@@ -13,10 +14,15 @@ import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     MockEntityPlatform,
+    async_fire_time_changed,
 )
 
 from custom_components.intellicenter import async_unload_entry
 from custom_components.intellicenter.climate import PoolClimate
+from custom_components.intellicenter.const import (
+    CONF_TELEMETRY_ENABLED,
+    CONF_TELEMETRY_INTERVAL,
+)
 from custom_components.intellicenter.coordinator import IntelliCenterCoordinator
 from custom_components.intellicenter.sensor import (
     BodyLiveTemperatureSensor,
@@ -128,6 +134,60 @@ class FakeConnection:
         }
 
 
+def telemetry_workers() -> set[asyncio.Task]:
+    """Find the running reconciliation tasks without accessing private fields."""
+    return {
+        task
+        for task in asyncio.all_tasks()
+        if task.get_name() == "intellicenter-telemetry-reconcile"
+    }
+
+
+async def test_options_reload_replaces_telemetry_worker(hass: HomeAssistant) -> None:
+    """Exercise the actual entry reload listener with periodic reads off and on."""
+    entry = MockConfigEntry(domain="intellicenter", data={CONF_HOST: "192.0.2.214"})
+    entry.add_to_hass(hass)
+    connections = [FakeConnection() for _ in range(3)]
+    with (
+        patch("pyintellicenter.controller.ICConnection", side_effect=connections),
+        patch.object(
+            hass.config_entries, "async_forward_entry_setups", new_callable=AsyncMock
+        ),
+        patch.object(hass.config_entries, "async_unload_platforms", return_value=True),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        try:
+            original = entry.runtime_data
+            (worker,) = telemetry_workers()
+            hass.config_entries.async_update_entry(
+                entry, options={CONF_TELEMETRY_ENABLED: False}
+            )
+            await hass.async_block_till_done()
+            disabled = entry.runtime_data
+            assert disabled is not original and disabled.connected
+            assert worker.done() and not telemetry_workers()
+            hass.config_entries.async_update_entry(
+                entry,
+                options={CONF_TELEMETRY_ENABLED: True, CONF_TELEMETRY_INTERVAL: 90},
+            )
+            await hass.async_block_till_done()
+            assert entry.runtime_data is not disabled
+            assert len(telemetry_workers()) == 1
+            air = entry.runtime_data.model.add_object("AIR", SNAPSHOT[0]["params"])
+            assert air is not None
+            await hass.async_block_till_done()
+            connections[-1].authoritative = True
+            async_fire_time_changed(hass, datetime.now(UTC) + timedelta(seconds=65))
+            await hass.async_block_till_done()
+            assert air["PROBE"] == "72"
+            async_fire_time_changed(hass, datetime.now(UTC) + timedelta(seconds=91))
+            await hass.async_block_till_done()
+            assert air["PROBE"] == "69"
+        finally:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+    assert not telemetry_workers()
+
+
 @pytest.mark.asyncio
 async def test_authoritative_readback_updates_ha_sensor_entities(
     hass: HomeAssistant,
@@ -139,7 +199,9 @@ async def test_authoritative_readback_updates_ha_sensor_entities(
         entry_id="issue_212",
     )
     entry.add_to_hass(hass)
-    coordinator = IntelliCenterCoordinator(hass, entry, host="192.0.2.212")
+    coordinator = IntelliCenterCoordinator(
+        hass, entry, host="192.0.2.212", telemetry_reconcile_interval=30
+    )
     air, water, body, chlorinator = (
         coordinator.model.add_object(item["objnam"], item["params"])
         for item in SNAPSHOT
@@ -178,13 +240,21 @@ async def test_authoritative_readback_updates_ha_sensor_entities(
     entities[3]._attr_entity_registry_enabled_default = True
     await platform.async_add_entities(entities)
 
-    controller = coordinator.controller
-    controller._telemetry_reconcile_interval = 30
+    body_platforms = []
+    connection = FakeConnection()
     try:
-        with patch("pyintellicenter.controller.ICConnection", FakeConnection):
+        for domain, entity in (("climate", climate), ("water_heater", water_heater)):
+            body_platform = MockEntityPlatform(
+                hass, domain=domain, platform_name="intellicenter"
+            )
+            body_platform.config_entry = entry
+            body_platforms.append(body_platform)
+            await body_platform.async_add_entities([entity])
+        with patch("pyintellicenter.controller.ICConnection", return_value=connection):
             await coordinator.async_start()
-            assert controller._telemetry_task is not None
-            controller._connection.notification_callback(
+            await hass.async_block_till_done()
+            (worker,) = telemetry_workers()
+            connection.notification_callback(
                 {
                     "command": "NotifyList",
                     "objectList": [{"objnam": "AIR", "params": {"SOURCE": "68"}}],
@@ -192,10 +262,9 @@ async def test_authoritative_readback_updates_ha_sensor_entities(
             )
             assert air["SOURCE"] == "68"
             assert air["PROBE"] == "72"
-            controller._connection.authoritative = True
-            async with asyncio.timeout(35):
-                while air["PROBE"] != "69":
-                    await asyncio.sleep(0.1)
+            connection.authoritative = True
+            async_fire_time_changed(hass, datetime.now(UTC) + timedelta(seconds=31))
+            await hass.async_block_till_done()
 
         assert [entity.native_value for entity in entities] == [
             68,
@@ -221,8 +290,12 @@ async def test_authoritative_readback_updates_ha_sensor_entities(
         assert water["SOURCE"] != water["PROBE"]
         assert climate.native_current_temperature == 75.0
         assert water_heater.native_current_temperature == 75.0
-        worker = controller._telemetry_task
-        assert worker is not None and not worker.done()
+        for entity in (climate, water_heater):
+            assert (
+                hass.states.get(entity.entity_id).attributes["current_temperature"]
+                == 23.9
+            )
+        assert telemetry_workers() == {worker}
         entry.runtime_data = coordinator
         with patch.object(
             hass.config_entries, "async_unload_platforms", new_callable=AsyncMock
@@ -230,13 +303,15 @@ async def test_authoritative_readback_updates_ha_sensor_entities(
             unload_platforms.return_value = True
             assert await async_unload_entry(hass, entry)
         assert worker.done()
-        assert controller._telemetry_task is None
+        assert not telemetry_workers()
 
         with patch("pyintellicenter.controller.ICConnection", FakeConnection):
             await coordinator.async_start()
-        replacement_worker = controller._telemetry_task
-        assert replacement_worker is not None and replacement_worker is not worker
+        (replacement_worker,) = telemetry_workers()
+        assert replacement_worker is not worker
         assert not replacement_worker.done()
     finally:
         await coordinator.async_stop()
+        for body_platform in body_platforms:
+            await body_platform.async_reset()
         await platform.async_reset()

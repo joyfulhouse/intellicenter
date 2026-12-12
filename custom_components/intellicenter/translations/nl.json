@@ -77,11 +77,15 @@
         "description": "Configureer de verbindingsinstellingen voor uw IntelliCenter-systeem.\n\nVerbonden met: {host}",
         "data": {
           "keepalive_interval": "Keepalive-interval (seconden)",
-          "reconnect_delay": "Initiële herverbindingsvertraging (seconden)"
+          "reconnect_delay": "Initiële herverbindingsvertraging (seconden)",
+          "telemetry_enabled": "Temperatuur- en zoutmetingen vernieuwen",
+          "telemetry_interval": "Verversingsinterval (seconden)"
         },
         "data_description": {
           "keepalive_interval": "Hoe vaak keepalive-query's worden verzonden om de verbinding te behouden. Bereik: 30-300 seconden.",
-          "reconnect_delay": "Initiële vertraging voordat opnieuw verbinding wordt gemaakt na verbindingsverlies. Gebruikt exponentiële uitstel. Bereik: 10-120 seconden."
+          "reconnect_delay": "Initiële vertraging voordat opnieuw verbinding wordt gemaakt na verbindingsverlies. Gebruikt exponentiële uitstel. Bereik: 10-120 seconden.",
+          "telemetry_enabled": "Bij uitschakeling blijven pushupdates actief, maar metingen kunnen verouderen.",
+          "telemetry_interval": "30–900"
         }
       }
     }

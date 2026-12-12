@@ -124,6 +124,11 @@ After setup, configure connection settings:
 2. Available options:
    - **Keepalive Interval** (30-300s, default 90): Connection health check frequency
    - **Reconnect Delay** (10-120s, default 30): Initial retry delay after disconnect
+   - **Refresh temperature and salt readings** (on by default): Reads back telemetry
+     that can go stale even on a healthy connection. Disabling this leaves push
+     updates active but may allow readings to freeze.
+   - **Refresh interval** (30-900s, default 60): Time between periodic reads while
+     enabled. Longer intervals reduce requests but can delay recovery.
 
 ## Supported Equipment
 

@@ -77,11 +77,15 @@
         "description": "設定 IntelliCenter 系統的連線設定。\n\n已連線到：{host}",
         "data": {
           "keepalive_interval": "保活間隔（秒）",
-          "reconnect_delay": "初始重新連線延遲（秒）"
+          "reconnect_delay": "初始重新連線延遲（秒）",
+          "telemetry_enabled": "重新整理溫度和鹽度讀數",
+          "telemetry_interval": "重新整理間隔（秒）"
         },
         "data_description": {
           "keepalive_interval": "傳送保活查詢以維持連線的頻率。範圍：30-300 秒。",
-          "reconnect_delay": "連線中斷後嘗試重新連線前的初始延遲。使用指數退避。範圍：10-120 秒。"
+          "reconnect_delay": "連線中斷後嘗試重新連線前的初始延遲。使用指數退避。範圍：10-120 秒。",
+          "telemetry_enabled": "停用後仍會收到推播更新，但讀數可能過時。",
+          "telemetry_interval": "30–900"
         }
       }
     }

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Downloaded diagnostics include local field receipt ages for restriction
   dependencies, without assuming the panel data is fresh (#187).
+- Configure the periodic temperature and salt readback interval (30–900 seconds)
+  or disable it in integration options. The default remains 60 seconds (#214).
 
 ### Fixed
 

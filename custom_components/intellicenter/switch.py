@@ -36,6 +36,7 @@ from . import (
     IntelliCenterConfigEntry,
     OnOffControlMixin,
     PoolEntity,
+    ScheduleEntity,
     async_setup_pool_entities,
     is_user_circuit,
     protocol_on_off,
@@ -161,7 +162,7 @@ class PoolCircuit(PoolEntity, OnOffControlMixin, SwitchEntity):
         return protocol_on_off(self._pool_object[self._attribute_key])
 
 
-class PoolSchedule(PoolCircuit):
+class PoolSchedule(ScheduleEntity, SwitchEntity):
     """Read-only view of a schedule's enabled state.
 
     Kept as a switch so existing entity IDs and automations keep resolving,
@@ -169,6 +170,7 @@ class PoolSchedule(PoolCircuit):
     """
 
     _attr_icon = "mdi:calendar-check"
+    _attr_device_class = SwitchDeviceClass.SWITCH
 
     def __init__(
         self,
@@ -182,17 +184,6 @@ class PoolSchedule(PoolCircuit):
     def name(self) -> str:
         """Return the schedule display name."""
         return f"Schedule ({self._pool_object.sname or 'Unknown'})"
-
-    @property
-    def is_on(self) -> bool | None:
-        """Return whether the panel reports the schedule as enabled.
-
-        Always the panel-reported STATUS: this switch never renders an
-        optimistic state, because enable/disable cannot be commanded (#218).
-        """
-        if protocol_on_off(self._pool_object[STATUS_ATTR]) is None:
-            return None
-        return bool(self._controller.is_schedule_enabled(self._pool_object.objnam))
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Refuse: the panel's local API cannot enable a schedule yet."""

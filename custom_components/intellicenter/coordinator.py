@@ -1050,7 +1050,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
 
 
 class _CoordinatorModelController(ICModelController):
-    """Retain explicit CALIB observations suppressed by library diff filtering."""
+    """Track connection-scoped schedule and calibration observations."""
 
     def __init__(
         self,
@@ -1070,6 +1070,22 @@ class _CoordinatorModelController(ICModelController):
             transport=transport,
         )
         self._coordinator = coordinator
+
+    async def get_all_objects(self, attribute_list: list[str]) -> list[ObjectEntry]:
+        """Invalidate old flags after transport replacement, before snapshot I/O.
+
+        At this point the library has drained the previous connection and reset
+        field receipts. Preserve any fields already received on this connection.
+        """
+        for schedule in self._model.get_by_type(SCHED_TYPE):
+            schedule.update(
+                {
+                    key: None
+                    for key in (STATUS_ATTR, ACT_ATTR)
+                    if self.field_receipt(schedule.objnam, key) is None
+                }
+            )
+        return await super().get_all_objects(attribute_list)
 
     def _apply_updates(
         self, changes_as_list: list[ObjectEntry]

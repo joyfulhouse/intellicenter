@@ -412,11 +412,10 @@ async def test_schedule_switch_creation_state_and_defaults(
     """Every schedule creates a normal-category, disabled-by-default switch."""
     from custom_components.intellicenter.switch import _build_entities
 
-    schedule = PoolObject(
+    schedule = mock_coordinator.model.add_object(
         "SCHED2",
         {"OBJTYP": SCHED_TYPE, "SNAME": "Spa", "STATUS": "ON"},
     )
-    mock_coordinator.controller.is_schedule_enabled.return_value = True
 
     entities = _build_entities(mock_coordinator, [schedule])
 
@@ -428,7 +427,6 @@ async def test_schedule_switch_creation_state_and_defaults(
     assert switch.entity_registry_enabled_default is False
     assert switch.entity_category is None
     assert switch.is_on is True
-    mock_coordinator.controller.is_schedule_enabled.assert_called_once_with("SCHED2")
 
 
 @pytest.mark.parametrize(
@@ -442,11 +440,10 @@ async def test_schedule_switch_state_mapping(
     expected: bool | None,
 ) -> None:
     """Missing or malformed schedule status is unknown, never falsely disabled."""
-    schedule = PoolObject(
+    schedule = mock_coordinator.model.add_object(
         "SCHED2",
         {"OBJTYP": SCHED_TYPE, "SNAME": "Spa", "STATUS": raw_status},
     )
-    mock_coordinator.controller.is_schedule_enabled.return_value = False
 
     switch = PoolSchedule(mock_coordinator, schedule)
 
@@ -457,7 +454,7 @@ async def test_schedule_switch_state_mapping(
     ("raw_status", "expected"),
     [("ON", True), ("OFF", False)],
 )
-@pytest.mark.parametrize("action", ["async_turn_on", "async_turn_off"])
+@pytest.mark.parametrize("action", ["async_turn_on", "async_turn_off", "async_toggle"])
 async def test_schedule_switch_refuses_toggle_without_writing(
     hass: HomeAssistant,
     mock_coordinator: MagicMock,
@@ -472,12 +469,9 @@ async def test_schedule_switch_refuses_toggle_without_writing(
     applying them, so the switch must neither send that write nor render an
     optimistic state that hides the schedule still being enabled.
     """
-    schedule = PoolObject(
+    schedule = mock_coordinator.model.add_object(
         "SCH00",
         {"OBJTYP": SCHED_TYPE, "SNAME": "Pool", "STATUS": raw_status},
-    )
-    mock_coordinator.controller.is_schedule_enabled.side_effect = lambda objnam: (
-        schedule[STATUS_ATTR] == "ON"
     )
     switch = PoolSchedule(mock_coordinator, schedule)
     switch.hass = hass
@@ -504,11 +498,10 @@ async def test_schedule_switch_ignores_stale_optimistic_state(
     mock_coordinator: MagicMock,
 ) -> None:
     """Panel STATUS wins even if an optimistic value were ever left behind."""
-    schedule = PoolObject(
+    schedule = mock_coordinator.model.add_object(
         "SCH00",
         {"OBJTYP": SCHED_TYPE, "SNAME": "Pool", "STATUS": "ON"},
     )
-    mock_coordinator.controller.is_schedule_enabled.return_value = True
     switch = PoolSchedule(mock_coordinator, schedule)
 
     switch._optimistic_state = False

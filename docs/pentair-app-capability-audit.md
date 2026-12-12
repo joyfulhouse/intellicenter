@@ -37,7 +37,7 @@ feature-status dashboard. Track subsequent delivery in issue #188.
 | Capability | Integration at audit date | App evidence and remaining work |
 |---|---|---|
 | Panel schedules | Status/details and an unverified enable/disable switch | Schedule creation/editing UI and deletion templates exist. Add supported create/edit/delete workflows for panel-resident schedules. Functions 80769, 80771, 80781, 80862. |
-| Light actions | Existing effects and narrowly validated Color Sync | Color Set and Swim handlers exist (80713-80715). Sync currently requires firmware 1.064 and two GLOW members. Broader coverage needs device evidence. |
+| Light actions | Existing effects and library-gated Color Sync | Color Set and Swim handlers exist (80713-80715). Sync requires firmware 1.064 and two GLOW members. The physical result is unmeasured; broader coverage needs device evidence. |
 | Group and equipment configuration | Operates existing equipment/groups | CreateGroup/EditGroup, equipment deletion and association builders exist (79341). Membership/timing and commissioning remain separate work from ordinary control. |
 | Alert preferences | Chemistry alerts and update availability | Read/write alert preference builders (83391), with configuration-driven alert handling. Add preference management after tracing arguments and supported options. |
 | Firmware installation | Availability and curated advisories | Install/decline and progress paths exist. A complete update workflow is missing; `_FDR` is a separate event feature, described below. |
@@ -199,7 +199,7 @@ report should not be used as the current implementation checklist.
 
 ## Reproduction Anchors
 
-Use the report's Hermes disassembly procedure and find these function headers.
+Use the report's Hermes disassembly procedure to locate these selected function headers.
 Offsets are bytecode offsets in the analyzed artifact, not file line numbers.
 
 | Evidence | Function | Offset |

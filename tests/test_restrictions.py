@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.config_entries import ConfigEntry
@@ -432,10 +433,9 @@ def test_connected_cached_fields_keep_freshness_explicit(coordinator):
 
 
 async def test_receipt_diagnostics_optional_api(hass, coordinator):
-    """Published 0.3.1 works; a future library supplies receipt metadata only."""
-    import json
-
+    """Receipt metadata is optional and independent of reported state."""
     add(coordinator, "C1", OBJTYP="CIRCUIT", STATUS="ON", FREEZE="ON")
+    add(coordinator, "C2", OBJTYP="CIRCUIT", STATUS="OFF", FREEZE="OFF")
     add(
         coordinator,
         "CV1",
@@ -451,7 +451,9 @@ async def test_receipt_diagnostics_optional_api(hass, coordinator):
     entry.title = "Private Pool"
     entry.data = {}
     entry.options = {}
-    # Also works when tests run against a checkout with the new optional API.
+    actual = await async_get_config_entry_diagnostics(hass, entry)
+    assert actual["restriction_field_receipts"]["supported"] is True
+    assert actual["restriction_field_receipts"]["objects"]["C1"]["STATUS"] is None
     with patch.object(coordinator.controller, "field_receipt", None, create=True):
         unsupported = await async_get_config_entry_diagnostics(hass, entry)
     assert unsupported["restriction_field_receipts"] == {
@@ -471,6 +473,7 @@ async def test_receipt_diagnostics_optional_api(hass, coordinator):
     with patch.object(coordinator.controller, "field_receipt", reader, create=True):
         supported = await async_get_config_entry_diagnostics(hass, entry)
     fields = supported["restriction_field_receipts"]
+    assert reader.call_count == sum(len(group) for group in fields["objects"].values())
     assert fields["supported"] is True
     assert fields["objects"]["C1"]["STATUS"] == receipt
     assert fields["objects"]["C1"]["FREEZE"] is None

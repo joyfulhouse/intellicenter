@@ -62,8 +62,8 @@ edges later.
 
 During disconnection, cached observations are omitted and the assessment reports
 `connection_unavailable`. On connection, the assessment uses the library's model
-and subscription lifecycle. Published pyintellicenter 0.3.1 exposes no per-field
-age or snapshot completeness marker: silently stale fields on a connected panel cannot
+and subscription lifecycle. Local receipt times do not establish panel sampling
+time or snapshot completeness: silently stale fields on a connected panel cannot
 be distinguished from unchanged values. Connected assessments therefore include
 `field_freshness_unverified` in `unknown_dependencies`, even when cached values
 supply an active reason. This is a remaining freshness evidence and library API
@@ -71,8 +71,8 @@ gate, not a claim that every connected field is fresh. A notification for one
 field does not certify the freshness of other fields or the complete snapshot.
 
 Downloaded diagnostics also include `restriction_field_receipts`. Its `supported`
-flag is false with pyintellicenter 0.3.1. When the optional controller
-`field_receipt(objnam, attribute)` API is available, `objects` maps dependency IDs
+flag reports whether the controller provides `field_receipt(objnam, attribute)`
+(available in the pinned pyintellicenter 0.3.4). `objects` maps dependency IDs
 to field receipt metadata or `null` for unobserved fields. Metadata includes local
 `age_seconds`, `connection_generation`, and `current_connection`. Unchanged received
 values refresh receipts; reconnect clears them even if old model values survive.
@@ -82,9 +82,8 @@ diagnostic age is measured when downloading; entity attributes do not poll it.
 Receipt is independent of value validity and panel sampling time. Even an
 unsupported echo or malformed value may have a receipt. No age threshold,
 snapshot-completeness assertion, or overall all-clear is inferred; the existing
-`field_freshness_unverified` dependency remains. This optional API requires no
-unpublished dependency pin or release. Tests cover both the published library
-and the sibling source checkout.
+`field_freshness_unverified` dependency remains. Without the receipt API,
+diagnostics report `supported: false` and an empty `objects` mapping.
 
 ## Evidence and remaining gates
 
@@ -145,8 +144,7 @@ purifier handoff #119. Historical
 includes real cover responses with independent `STATUS/POSIT` values and
 `PARENT=PNL01`; it does not identify cover-to-circuit assignment rows or prove
 inventory completeness. That panel parent cannot be treated as a circuit
-assignment. No additional configured MCP resource was available. Repository
-memory identity was available, but no recall tool was exposed in this sandbox.
+assignment.
 No live panel discovery or device action was performed.
 
 The exact remaining evidence is:

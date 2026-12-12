@@ -134,8 +134,6 @@ async def async_get_config_entry_diagnostics(
             for obj in coordinator.model
             if supports_restriction_context(obj)
         }
-        # Optional until the library receipt API is published. Ages belong in
-        # downloaded diagnostics, not entity attributes that would need polling.
         receipt_reader = getattr(controller, "field_receipt", None)
         receipt_objects: dict[str, dict[str, Any]] = {}
         if callable(receipt_reader):
@@ -143,11 +141,10 @@ async def async_get_config_entry_diagnostics(
                 for objnam, attributes in coordinator.restrictions.dependencies(
                     target
                 ).items():
-                    if objnam not in receipt_objects:
-                        receipt_objects[objnam] = {
-                            attribute: receipt_reader(objnam, attribute)
-                            for attribute in sorted(attributes or ())
-                        }
+                    fields = receipt_objects.setdefault(objnam, {})
+                    for attribute in sorted(attributes or ()):
+                        if attribute not in fields:
+                            fields[attribute] = receipt_reader(objnam, attribute)
         diagnostics_data["restriction_field_receipts"] = {
             "supported": callable(receipt_reader),
             "objects": receipt_objects,

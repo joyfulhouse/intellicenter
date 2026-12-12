@@ -435,10 +435,14 @@ async def test_climate_entity_properties(
     # Test properties
     assert climate.name == "Pool"
     assert climate.unique_id == "test_entry_POOL1_climate"
-    assert climate.current_temperature == 78.0
-    assert climate.target_temperature_low == 72.0  # Heating setpoint
-    assert climate.target_temperature_high == 85.0  # Cooling setpoint
-    assert climate.temperature_unit == str(UnitOfTemperature.FAHRENHEIT)
+    assert climate.native_current_temperature == 78.0
+    assert climate.native_target_temperature_low == 72.0
+    assert climate.native_target_temperature_high == 85.0
+    assert climate.native_temperature_unit == UnitOfTemperature.FAHRENHEIT
+    climate.hass = hass
+    assert climate.state_attributes["current_temperature"] == 25.6
+    assert climate.state_attributes["target_temp_low"] == 22.2
+    assert climate.state_attributes["target_temp_high"] == 29.4
 
 
 async def test_climate_hvac_modes(

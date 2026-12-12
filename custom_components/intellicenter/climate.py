@@ -196,7 +196,7 @@ class PoolClimate(PoolEntity, ClimateEntity):
         )
 
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         """Return the unit of measurement."""
         return self.pentairTemperatureSettings()
 
@@ -211,19 +211,25 @@ class PoolClimate(PoolEntity, ClimateEntity):
         return body_temperature_limits(self.coordinator)[1]
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current water temperature."""
         return self._safe_float_conversion(self._pool_object[LSTTMP_ATTR])
 
     @property
-    def target_temperature_low(self) -> float | None:
+    def native_target_temperature_low(self) -> float | None:
         """Return the heating setpoint (temperature to heat UP to)."""
         return self._safe_float_conversion(self._pool_object[LOTMP_ATTR])
 
     @property
-    def target_temperature_high(self) -> float | None:
+    def native_target_temperature_high(self) -> float | None:
         """Return the cooling setpoint (temperature to cool DOWN to)."""
         return self._safe_float_conversion(self._pool_object[HITMP_ATTR])
+
+    if not hasattr(ClimateEntity, "native_temperature_unit"):
+        temperature_unit = native_temperature_unit
+        current_temperature = native_current_temperature
+        target_temperature_low = native_target_temperature_low
+        target_temperature_high = native_target_temperature_high
 
     @property
     def hvac_mode(self) -> HVACMode:

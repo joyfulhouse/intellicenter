@@ -175,7 +175,7 @@ class PoolWaterHeater(PoolEntity, WaterHeaterEntity, RestoreEntity):
         self._last_setpoint: float | None = None
         self._last_setpoint_metric: bool | None = None
         if self._last_operation is not None:
-            seed_setpoint = self.target_temperature
+            seed_setpoint = self.native_target_temperature
             if seed_setpoint is not None:
                 self._remember_setpoint(seed_setpoint)
 
@@ -397,7 +397,7 @@ class PoolWaterHeater(PoolEntity, WaterHeaterEntity, RestoreEntity):
         )
 
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         """Return the unit of measurement used by the platform."""
         return self.pentairTemperatureSettings()
 
@@ -412,14 +412,19 @@ class PoolWaterHeater(PoolEntity, WaterHeaterEntity, RestoreEntity):
         return body_temperature_limits(self.coordinator)[1]
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         return self._safe_float_conversion(self._pool_object[LSTTMP_ATTR])
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the temperature we try to reach."""
         return self._safe_float_conversion(self._pool_object[LOTMP_ATTR])
+
+    if not hasattr(WaterHeaterEntity, "native_temperature_unit"):
+        temperature_unit = native_temperature_unit
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperatures using convenience method."""
@@ -566,7 +571,7 @@ class PoolWaterHeater(PoolEntity, WaterHeaterEntity, RestoreEntity):
             # unit flip. Kept as the final guard behind the provenance check.
             self._forget_setpoint()
             return None
-        if self.target_temperature == last:
+        if self.native_target_temperature == last:
             return None
         # int() matches the async_set_temperature convention for LOTMP writes.
         return {LOTMP_ATTR: str(int(last))}
@@ -656,7 +661,7 @@ class PoolWaterHeater(PoolEntity, WaterHeaterEntity, RestoreEntity):
             # would still be captured - no clean client-side fix exists for
             # that ordering.
             if LOTMP_ATTR in updates.get(self._pool_object.objnam, {}):
-                setpoint = self.target_temperature
+                setpoint = self.native_target_temperature
                 if setpoint is not None:
                     self._remember_setpoint(setpoint)
 

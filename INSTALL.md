@@ -42,9 +42,12 @@ If you are replacing
 [jlvaillant/intellicenter](https://github.com/jlvaillant/intellicenter) or
 [dwradcliffe/intellicenter](https://github.com/dwradcliffe/intellicenter),
 install this integration over the old one and restart. Your existing config
-entry is reused and your entities are adopted automatically: entity IDs, names,
-areas and customizations are preserved, so automations and dashboards keep
-working.
+entry is reused. Entities with matching unique IDs keep their entity IDs,
+names, areas and customizations. Check automations and dashboards after
+migrating: one [dwradcliffe migration](https://github.com/joyfulhouse/intellicenter/issues/217)
+required manual updates for freeze protection, air temperature and vacation
+mode. A former `LOTMP` sensor was no longer present; check the corresponding
+body's setpoint before replacing references.
 
 Do not delete the old config entry first — removing it discards the entity
 registry entries this integration adopts, and everything comes back with fresh

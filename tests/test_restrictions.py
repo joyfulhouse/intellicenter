@@ -460,22 +460,25 @@ async def test_receipt_diagnostics_optional_api(hass, coordinator):
         "supported": False,
         "objects": {},
     }
-    receipt = {
-        "age_seconds": 12.5,
-        "connection_generation": 2,
-        "current_connection": True,
-    }
-    reader = MagicMock(
-        side_effect=lambda objnam, key: (
-            receipt.copy() if (objnam, key) == ("C1", "STATUS") else None
-        )
+    coordinator.controller._on_notification(
+        {
+            "command": "NotifyList",
+            "objectList": [{"objnam": "C1", "params": {"STATUS": "ON"}}],
+        }
     )
-    with patch.object(coordinator.controller, "field_receipt", reader, create=True):
+    with patch.object(
+        coordinator.controller,
+        "field_receipt",
+        wraps=coordinator.controller.field_receipt,
+    ) as reader:
         supported = await async_get_config_entry_diagnostics(hass, entry)
     fields = supported["restriction_field_receipts"]
     assert reader.call_count == sum(len(group) for group in fields["objects"].values())
     assert fields["supported"] is True
-    assert fields["objects"]["C1"]["STATUS"] == receipt
+    receipt = fields["objects"]["C1"]["STATUS"]
+    assert receipt["age_seconds"] >= 0
+    assert isinstance(receipt["connection_generation"], int)
+    assert receipt["current_connection"] is False
     assert fields["objects"]["C1"]["FREEZE"] is None
     assert fields["objects"]["CV1"]["POSIT"] is None
     # Receipt metadata never certifies complete or physically current state.

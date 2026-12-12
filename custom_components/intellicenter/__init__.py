@@ -1007,6 +1007,12 @@ class PoolEntity(CoordinatorEntity[IntelliCenterCoordinator], Entity):
 class ScheduleEntity(PoolEntity):
     """Read only the bound schedule, never a replacement sharing its ID."""
 
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Do not rebind a retiring entity while registry removal is pending."""
+        if self.coordinator.model[self._pool_object.objnam] is self._pool_object:
+            super()._handle_coordinator_update()
+
     @property
     def _current_schedule(self) -> bool:
         schedule = self._pool_object

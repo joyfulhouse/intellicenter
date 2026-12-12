@@ -57,16 +57,17 @@ def transport(fields):
 
 
 @pytest.mark.parametrize(
-    ("fields", "expected"),
+    ("fields", "expected", "late"),
     [
-        ({}, ("unknown", "unknown")),
-        ({"STATUS": "ON"}, ("on", "unknown")),
-        ({"ACT": "OFF"}, ("unknown", "off")),
-        ({"STATUS": "INVALID", "ACT": "INVALID"}, ("unknown", "unknown")),
-        ({"STATUS": "OFF", "ACT": "ON"}, ("off", "on")),
+        ({}, ("unknown", "unknown"), False),
+        ({}, ("unknown", "unknown"), True),
+        ({"STATUS": "ON"}, ("on", "unknown"), False),
+        ({"ACT": "OFF"}, ("unknown", "off"), False),
+        ({"STATUS": "INVALID", "ACT": "INVALID"}, ("unknown", "unknown"), False),
+        ({"STATUS": "OFF", "ACT": "ON"}, ("off", "on"), False),
     ],
 )
-async def test_schedule_reconnect(hass: HomeAssistant, fields, expected):
+async def test_schedule_reconnect(hass: HomeAssistant, fields, expected, late):
     """A fast reconnect cannot reuse an omitted enabled or running value."""
     entry = MockConfigEntry(domain="intellicenter", data={})
     entry.add_to_hass(hass)
@@ -98,6 +99,17 @@ async def test_schedule_reconnect(hass: HomeAssistant, fields, expected):
                 )
 
             assert states() == ("off", "on")
+            if late:
+
+                async def late_notification():
+                    first.set_notification_callback.call_args.args[0](
+                        {
+                            "command": "NotifyList",
+                            "objectList": [{"objnam": "SCH00", "params": initial}],
+                        }
+                    )
+
+                first.disconnect = late_notification
             first.connected = False
             first.set_disconnect_callback.call_args.args[0](ICConnectionError("lost"))
             await asyncio.wait_for(
@@ -118,6 +130,8 @@ async def test_schedule_reconnect(hass: HomeAssistant, fields, expected):
             )
             await hass.async_block_till_done()
             assert states() == ("off", "on")
+            await coordinator.controller.get_all_objects(["OBJTYP"])
+            assert (switch.is_on, running.is_on) == (False, True)
         finally:
             for platform in platforms:
                 await platform.async_reset()
@@ -148,4 +162,8 @@ async def test_schedule_removed_or_replaced(hass: HomeAssistant):
         coordinator.model.add_object("SCH00", params)
         assert (switch.is_on, running.is_on) == (None, None)
         assert not switch.extra_state_attributes and not running.extra_state_attributes
+        with patch.object(switch, "async_write_ha_state") as write:
+            coordinator.data = {"SCH00": {"STATUS": "ON"}}
+            switch._handle_coordinator_update()
+            write.assert_not_called()
         coordinator.model.remove_object("SCH00")

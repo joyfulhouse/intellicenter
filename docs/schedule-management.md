@@ -1,7 +1,7 @@
 # Panel schedule management
 
-Status as of 2026-10-25: existing schedule enable switches and running sensors
-remain available. Panel-resident create/edit/delete actions and forms are
+Schedule switches and running sensors are read-only. Panel-resident
+create/edit/delete actions and forms are
 blocked on the validated library contract in
 [pyintellicenter #99](https://github.com/joyfulhouse/pyintellicenter/issues/99).
 This is the schedule workstream of [#188](https://github.com/joyfulhouse/intellicenter/issues/188),
@@ -9,11 +9,19 @@ not completion of the overall tracker.
 
 ## Current behavior and evidence limit
 
-`PoolSchedule` switches write existing schedules' STATUS as ON/OFF and retain
-their current unique IDs and disabled-by-default behavior. The running sensor
-uses ACT, a distinct observation. Missing/malformed states remain unknown.
+Since 3.13.2, `PoolSchedule` switches show the panel's STATUS without an
+optimistic override. Both turn-on and turn-off raise an error and send nothing.
+The switches retain their unique IDs and remain disabled by default. Use the
+Pentair app to enable or disable schedules. The running sensor uses ACT, a
+distinct observation. Missing or malformed states remain unknown.
 Circuit/day/time/heating details are observations, not an editable schema.
 Time getters return panel values unchanged, without timezone conversion.
+
+In [#218](https://github.com/joyfulhouse/intellicenter/issues/218), a schedule
+still ran on firmware 3.014 after HA showed it as disabled. Do not restore
+the generic STATUS write. A toggle needs a validated library operation,
+independent readback confirming the requested state, and tests for ignored
+writes, rejection, timeout and reconnect without false success.
 
 The Pentair Pool app contains schedule creation, parsing and deletion paths,
 but static builders do not establish firmware support or a safe HA form.
@@ -54,5 +62,3 @@ synthetic tests verify current software behavior; they are not panel fixtures.
 The exact remaining dependency is the authorized, sanitized firmware-specific
 read/create/read/edit/read/delete and lifecycle evidence listed in the library
 document, followed by its validated API implementation and compatible release.
-Leave #99 open and record this evidence-based limitation in only the schedule
-entry of #188.

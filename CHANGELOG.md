@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Downloaded diagnostics include local field receipt ages for restriction
   dependencies, without assuming the panel data is fresh (#187).
 
+### Fixed
+
+- Climate and water heater entities use native temperature properties on
+  Home Assistant 2026.11 and later, avoiding deprecation warnings while
+  preserving display-unit conversion on older installations (#217).
+
 ## [3.13.2] - 2026-12-09
 
 ### Fixed

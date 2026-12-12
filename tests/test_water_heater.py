@@ -381,13 +381,16 @@ async def test_water_heater_entity_properties(
     # Test properties
     assert water_heater.name == "Pool"
     assert water_heater.unique_id == "test_entry_POOL1LOTMP"
-    assert water_heater.current_temperature == 78.0
-    assert water_heater.target_temperature == 72.0
+    assert water_heater.native_current_temperature == 78.0
+    assert water_heater.native_target_temperature == 72.0
     assert water_heater.current_operation == "Gas Heater"  # STATUS=ON, HEATER=HTR01
     assert (
         water_heater.extra_state_attributes["heating_status"] == "heating"
     )  # HTMODE=1
-    assert water_heater.temperature_unit == str(UnitOfTemperature.FAHRENHEIT)
+    assert water_heater.native_temperature_unit == UnitOfTemperature.FAHRENHEIT
+    water_heater.hass = hass
+    assert water_heater.state_attributes["current_temperature"] == 25.6
+    assert water_heater.state_attributes["temperature"] == 22.2
 
 
 async def test_water_heater_state_heating(
@@ -3086,7 +3089,7 @@ async def test_water_heater_activity_preserves_selected_mode(
     )
     assert entity.extra_state_attributes["heating_status"] == activity
     assert entity.icon == icon
-    assert entity.target_temperature > entity.current_temperature
+    assert entity.native_target_temperature > entity.native_current_temperature
     mock_coordinator.controller.request_changes.assert_not_called()
 
 

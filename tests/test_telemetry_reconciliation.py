@@ -219,8 +219,8 @@ async def test_authoritative_readback_updates_ha_sensor_entities(
         ]
         assert air["SOURCE"] != air["PROBE"]
         assert water["SOURCE"] != water["PROBE"]
-        assert climate.current_temperature == 75.0
-        assert water_heater.current_temperature == 75.0
+        assert climate.native_current_temperature == 75.0
+        assert water_heater.native_current_temperature == 75.0
         worker = controller._telemetry_task
         assert worker is not None and not worker.done()
         entry.runtime_data = coordinator

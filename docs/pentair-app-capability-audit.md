@@ -1,7 +1,7 @@
 # Pentair App Capability and Functionality Audit
 
 Analysis date: 2026-10-20. Target: Pentair Pool Android 4.2.21 (21615),
-package `com.pentair.pentairhome`. Compared with the current local integration
+package `com.pentair.pentairhome`. Compared with the October integration
 and library source, not the older July feature-gap backlog.
 
 Implementation and investigation requests are tracked in
@@ -34,9 +34,9 @@ feature-status dashboard. Track subsequent delivery in issue #188.
 
 ## Main Functional Gaps
 
-| Capability | Current integration | App evidence and remaining work |
+| Capability | Integration at audit date | App evidence and remaining work |
 |---|---|---|
-| Panel schedules | Enable/disable and status/details | Schedule creation/editing UI and deletion templates exist. Add supported create/edit/delete workflows for panel-resident schedules. Functions 80769, 80771, 80781, 80862. |
+| Panel schedules | Status/details and an unverified enable/disable switch | Schedule creation/editing UI and deletion templates exist. Add supported create/edit/delete workflows for panel-resident schedules. Functions 80769, 80771, 80781, 80862. |
 | Light actions | Existing effects and narrowly validated Color Sync | Color Set and Swim handlers exist (80713-80715). Sync currently requires firmware 1.064 and two GLOW members. Broader coverage needs device evidence. |
 | Group and equipment configuration | Operates existing equipment/groups | CreateGroup/EditGroup, equipment deletion and association builders exist (79341). Membership/timing and commissioning remain separate work from ordinary control. |
 | Alert preferences | Chemistry alerts and update availability | Read/write alert preference builders (83391), with configuration-driven alert handling. Add preference management after tracing arguments and supported options. |
@@ -46,6 +46,10 @@ feature-status dashboard. Track subsequent delivery in issue #188.
 Source comparison: `switch.py`, `binary_sensor.py`, `light.py`, `services.yaml`,
 and library `_mixins/schedule.py`, `_mixins/system.py`, `_mixins/circuit_group.py`.
 Generic parameter writes are not equivalent to a supported user workflow.
+
+**Schedule correction:** Since 3.13.2 the switch reports panel state only.
+Toggling it raises an error without sending a command. Use the Pentair app
+until a write and independent readback are verified (see [#218](https://github.com/joyfulhouse/intellicenter/issues/218)).
 
 ## Less-Visible and Conditional Capabilities
 

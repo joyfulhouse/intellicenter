@@ -85,7 +85,7 @@
           "keepalive_interval": "Hoe vaak keepalive-query's worden verzonden om de verbinding te behouden. Bereik: 30-300 seconden.",
           "reconnect_delay": "Initiële vertraging voordat opnieuw verbinding wordt gemaakt na verbindingsverlies. Gebruikt exponentiële uitstel. Bereik: 10-120 seconden.",
           "telemetry_enabled": "Bij uitschakeling blijven pushupdates actief, maar metingen kunnen verouderen.",
-          "telemetry_interval": "30–900"
+          "telemetry_interval": "30–900 seconden. Wordt genegeerd als vernieuwen is uitgeschakeld."
         }
       }
     }

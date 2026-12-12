@@ -85,7 +85,7 @@
           "keepalive_interval": "Frequenza di invio delle query keepalive per mantenere la connessione. Intervallo: 30-300 secondi.",
           "reconnect_delay": "Ritardo iniziale prima di tentare la riconnessione dopo una perdita di connessione. Usa backoff esponenziale. Intervallo: 10-120 secondi.",
           "telemetry_enabled": "Se disattivato, le notifiche push restano attive ma le letture potrebbero non essere aggiornate.",
-          "telemetry_interval": "30–900"
+          "telemetry_interval": "30–900 secondi. Ignorato se l’aggiornamento è disattivato."
         }
       }
     }

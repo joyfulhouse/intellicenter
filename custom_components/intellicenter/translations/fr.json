@@ -85,7 +85,7 @@
           "keepalive_interval": "Fréquence d'envoi des requêtes keepalive pour maintenir la connexion. Plage : 30-300 secondes.",
           "reconnect_delay": "Délai initial avant de tenter une reconnexion après une perte de connexion. Utilise un recul exponentiel. Plage : 10-120 secondes.",
           "telemetry_enabled": "Si désactivé, les notifications restent actives mais les mesures risquent de ne plus être à jour.",
-          "telemetry_interval": "30–900"
+          "telemetry_interval": "30–900 secondes. Ignoré si l’actualisation est désactivée."
         }
       }
     }

@@ -52,6 +52,8 @@ from .const import (
     DEFAULT_TELEMETRY_INTERVAL,
     DEFAULT_TRANSPORT,
     DOMAIN,
+    MAX_TELEMETRY_INTERVAL,
+    MIN_TELEMETRY_INTERVAL,
 )
 from .coordinator import IntelliCenterCoordinator, ObjectUpdateContext
 from .firmware import async_check_firmware
@@ -176,6 +178,20 @@ def _async_migrate_legacy_unique_ids(
         )
 
 
+def telemetry_options(entry: ConfigEntry) -> tuple[bool, int]:
+    """Use the same safe defaults for setup and the options form."""
+    enabled = entry.options.get(CONF_TELEMETRY_ENABLED, True)
+    interval = entry.options.get(CONF_TELEMETRY_INTERVAL, DEFAULT_TELEMETRY_INTERVAL)
+    if not isinstance(interval, int) or not (
+        MIN_TELEMETRY_INTERVAL <= interval <= MAX_TELEMETRY_INTERVAL
+    ):
+        _LOGGER.warning(
+            "Invalid telemetry interval; using %s seconds", DEFAULT_TELEMETRY_INTERVAL
+        )
+        interval = DEFAULT_TELEMETRY_INTERVAL
+    return enabled is not False, interval
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: IntelliCenterConfigEntry
 ) -> bool:
@@ -189,11 +205,7 @@ async def async_setup_entry(
         CONF_KEEPALIVE_INTERVAL, DEFAULT_KEEPALIVE_INTERVAL
     )
     reconnect_delay = entry.options.get(CONF_RECONNECT_DELAY, DEFAULT_RECONNECT_DELAY)
-    telemetry_interval = (
-        entry.options.get(CONF_TELEMETRY_INTERVAL, DEFAULT_TELEMETRY_INTERVAL)
-        if entry.options.get(CONF_TELEMETRY_ENABLED, True)
-        else None
-    )
+    telemetry_enabled, telemetry_interval = telemetry_options(entry)
 
     # Get transport type from entry data (defaults to TCP for backwards compatibility)
     transport = entry.data.get(CONF_TRANSPORT, DEFAULT_TRANSPORT)
@@ -205,7 +217,7 @@ async def async_setup_entry(
         host=entry.data[CONF_HOST],
         keepalive_interval=keepalive_interval,
         reconnect_delay=reconnect_delay,
-        telemetry_reconcile_interval=telemetry_interval,
+        telemetry_reconcile_interval=telemetry_interval if telemetry_enabled else None,
         transport=transport,
     )
 

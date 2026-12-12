@@ -85,7 +85,7 @@
           "keepalive_interval": "傳送保活查詢以維持連線的頻率。範圍：30-300 秒。",
           "reconnect_delay": "連線中斷後嘗試重新連線前的初始延遲。使用指數退避。範圍：10-120 秒。",
           "telemetry_enabled": "停用後仍會收到推播更新，但讀數可能過時。",
-          "telemetry_interval": "30–900"
+          "telemetry_interval": "30–900 秒。停用定期重新整理時忽略此設定。"
         }
       }
     }

@@ -85,7 +85,7 @@
           "keepalive_interval": "Con qué frecuencia enviar consultas de keepalive para mantener la conexión. Rango: 30-300 segundos.",
           "reconnect_delay": "Retraso inicial antes de intentar reconectar después de una pérdida de conexión. Usa retroceso exponencial. Rango: 10-120 segundos.",
           "telemetry_enabled": "Al desactivarlo se siguen recibiendo notificaciones, pero las lecturas pueden quedar desactualizadas.",
-          "telemetry_interval": "30–900"
+          "telemetry_interval": "30–900 segundos. Se ignora si la actualización está desactivada."
         }
       }
     }

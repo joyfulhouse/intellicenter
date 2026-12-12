@@ -145,11 +145,15 @@ def telemetry_workers() -> set[asyncio.Task]:
 
 async def test_options_reload_replaces_telemetry_worker(hass: HomeAssistant) -> None:
     """Exercise the actual entry reload listener with periodic reads off and on."""
-    entry = MockConfigEntry(domain="intellicenter", data={CONF_HOST: "192.0.2.214"})
+    entry = MockConfigEntry(
+        domain="intellicenter",
+        data={CONF_HOST: "192.0.2.214"},
+        options={CONF_TELEMETRY_INTERVAL: "invalid"},
+    )
     entry.add_to_hass(hass)
-    connections = [FakeConnection() for _ in range(3)]
+    connection = FakeConnection()
     with (
-        patch("pyintellicenter.controller.ICConnection", side_effect=connections),
+        patch("pyintellicenter.controller.ICConnection", FakeConnection),
         patch.object(
             hass.config_entries, "async_forward_entry_setups", new_callable=AsyncMock
         ),
@@ -166,17 +170,20 @@ async def test_options_reload_replaces_telemetry_worker(hass: HomeAssistant) -> 
             disabled = entry.runtime_data
             assert disabled is not original and disabled.connected
             assert worker.done() and not telemetry_workers()
-            hass.config_entries.async_update_entry(
-                entry,
-                options={CONF_TELEMETRY_ENABLED: True, CONF_TELEMETRY_INTERVAL: 90},
-            )
-            await hass.async_block_till_done()
+            with patch(
+                "pyintellicenter.controller.ICConnection", return_value=connection
+            ):
+                hass.config_entries.async_update_entry(
+                    entry,
+                    options={CONF_TELEMETRY_ENABLED: True, CONF_TELEMETRY_INTERVAL: 90},
+                )
+                await hass.async_block_till_done()
             assert entry.runtime_data is not disabled
             assert len(telemetry_workers()) == 1
             air = entry.runtime_data.model.add_object("AIR", SNAPSHOT[0]["params"])
             assert air is not None
             await hass.async_block_till_done()
-            connections[-1].authoritative = True
+            connection.authoritative = True
             async_fire_time_changed(hass, datetime.now(UTC) + timedelta(seconds=65))
             await hass.async_block_till_done()
             assert air["PROBE"] == "72"

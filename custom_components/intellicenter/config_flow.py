@@ -48,6 +48,7 @@ try:
 except ImportError:
     DISCOVERY_AVAILABLE = False
 
+from . import telemetry_options
 from .const import (
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
@@ -56,7 +57,6 @@ from .const import (
     CONF_TRANSPORT,
     DEFAULT_KEEPALIVE_INTERVAL,
     DEFAULT_RECONNECT_DELAY,
-    DEFAULT_TELEMETRY_INTERVAL,
     DEFAULT_TRANSPORT,
     DOMAIN,
     MAX_KEEPALIVE_INTERVAL,
@@ -619,6 +619,7 @@ class OptionsFlowHandler(OptionsFlow):
         current_reconnect = self.config_entry.options.get(
             CONF_RECONNECT_DELAY, DEFAULT_RECONNECT_DELAY
         )
+        enabled, interval = telemetry_options(self.config_entry)
 
         return self.async_show_form(
             step_id="init",
@@ -644,18 +645,8 @@ class OptionsFlowHandler(OptionsFlow):
                             max=MAX_RECONNECT_DELAY,
                         ),
                     ),
-                    vol.Optional(
-                        CONF_TELEMETRY_ENABLED,
-                        default=self.config_entry.options.get(
-                            CONF_TELEMETRY_ENABLED, True
-                        ),
-                    ): bool,
-                    vol.Optional(
-                        CONF_TELEMETRY_INTERVAL,
-                        default=self.config_entry.options.get(
-                            CONF_TELEMETRY_INTERVAL, DEFAULT_TELEMETRY_INTERVAL
-                        ),
-                    ): vol.All(
+                    vol.Optional(CONF_TELEMETRY_ENABLED, default=enabled): bool,
+                    vol.Optional(CONF_TELEMETRY_INTERVAL, default=interval): vol.All(
                         vol.Coerce(int),
                         vol.Range(
                             min=MIN_TELEMETRY_INTERVAL, max=MAX_TELEMETRY_INTERVAL

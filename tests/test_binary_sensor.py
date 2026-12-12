@@ -923,6 +923,7 @@ async def test_schedule_sensor_details_and_disabled_default(
 ) -> None:
     """Schedule running sensor exposes complete details and circuit name."""
     schedule = mock_coordinator.model["SCHED1"]
+    schedule.update({"VACFLO": "OFF"})
     mock_coordinator.controller.get_schedule_circuit.return_value = "CIRC01"
     mock_coordinator.controller.get_schedule_days.return_value = "MTWRF"
     mock_coordinator.controller.get_schedule_start_time.return_value = "08:00"

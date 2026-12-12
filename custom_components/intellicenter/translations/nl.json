@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "Deze IntelliCenter-firmware rapporteert geen afdekkingspositie (geen POSIT-attribuut); openen/sluiten wordt niet ondersteund. Werk de paneelfirmware bij om de afdekking te bedienen."
     },
+    "schedule_toggle_unsupported": {
+      "message": "Het in- of uitschakelen van een IntelliCenter-schema vanuit Home Assistant wordt nog niet ondersteund: de lokale API van het paneel accepteert de wijziging maar past deze niet toe. Gebruik de Pentair-app om het schema in of uit te schakelen. Zie {issue_url}."
+    },
     "invalid_heat_mode": {
       "message": "De geselecteerde verwarmingsmodus is niet beschikbaar voor dit bassin."
     },

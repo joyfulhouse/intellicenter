@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 import logging
-from typing import Any
+from typing import Any, NoReturn
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.const import EntityCategory
@@ -48,6 +48,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # Coordinator handles updates via push, so no parallel update limit needed
 PARALLEL_UPDATES = 0
+
+SCHEDULE_TOGGLE_ISSUE_URL = "https://github.com/joyfulhouse/intellicenter/issues/218"
 
 
 def _build_entities(
@@ -160,7 +162,11 @@ class PoolCircuit(PoolEntity, OnOffControlMixin, SwitchEntity):
 
 
 class PoolSchedule(PoolCircuit):
-    """Representation of a schedule's enabled state."""
+    """Read-only view of a schedule's enabled state.
+
+    Kept as a switch so existing entity IDs and automations keep resolving,
+    but turning it on or off raises instead of writing to the panel.
+    """
 
     _attr_icon = "mdi:calendar-check"
 
@@ -179,12 +185,35 @@ class PoolSchedule(PoolCircuit):
 
     @property
     def is_on(self) -> bool | None:
-        """Return whether the schedule is enabled."""
-        if self._optimistic_state is not None:
-            return self._optimistic_state
+        """Return whether the panel reports the schedule as enabled.
+
+        Always the panel-reported STATUS: this switch never renders an
+        optimistic state, because enable/disable cannot be commanded (#218).
+        """
         if protocol_on_off(self._pool_object[STATUS_ATTR]) is None:
             return None
         return bool(self._controller.is_schedule_enabled(self._pool_object.objnam))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Refuse: the panel's local API cannot enable a schedule yet."""
+        self._raise_schedule_toggle_unsupported()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Refuse: the panel's local API cannot disable a schedule yet."""
+        self._raise_schedule_toggle_unsupported()
+
+    def _raise_schedule_toggle_unsupported(self) -> NoReturn:
+        """Raise without writing to the panel.
+
+        IntelliCenter acknowledges a SETPARAMLIST write of SCHED.STATUS but
+        does not apply it, so sending it would silently do nothing. The real
+        command used by the Pentair app has not been captured yet (#218).
+        """
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="schedule_toggle_unsupported",
+            translation_placeholders={"issue_url": SCHEDULE_TOGGLE_ISSUE_URL},
+        )
 
 
 class PoolBody(PoolCircuit):

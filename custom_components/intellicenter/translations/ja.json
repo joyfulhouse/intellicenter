@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "この IntelliCenter ファームウェアはカバー位置を報告しません(POSIT 属性なし)。開閉はサポートされていません。カバーを制御するにはパネルのファームウェアを更新してください。"
     },
+    "schedule_toggle_unsupported": {
+      "message": "Home Assistant から IntelliCenter のスケジュールを有効化または無効化することはまだサポートされていません。パネルのローカル API は変更を受け付けますが、適用しません。スケジュールの有効化・無効化には Pentair アプリを使用してください。詳細: {issue_url}"
+    },
     "invalid_heat_mode": {
       "message": "選択した加熱モードはこの水域では利用できません。"
     },

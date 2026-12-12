@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Downloaded diagnostics include local field receipt ages for restriction
+  dependencies, without assuming the panel data is fresh (#187).
+
 ## [3.13.2] - 2026-12-09
 
 ### Fixed

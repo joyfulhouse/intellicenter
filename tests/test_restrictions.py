@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.config_entries import ConfigEntry
@@ -429,3 +430,63 @@ def test_connected_cached_fields_keep_freshness_explicit(coordinator):
     disconnected = coordinator.restrictions.assess("C1", connected=False)
     assert "connection_unavailable" in codes(disconnected.unknown_dependencies)
     assert not disconnected.reasons
+
+
+async def test_receipt_diagnostics_optional_api(hass, coordinator):
+    """Receipt metadata is optional and independent of reported state."""
+    add(coordinator, "C1", OBJTYP="CIRCUIT", STATUS="ON", FREEZE="ON")
+    add(coordinator, "C2", OBJTYP="CIRCUIT", STATUS="OFF", FREEZE="OFF")
+    add(
+        coordinator,
+        "CV1",
+        OBJTYP="EXTINSTR",
+        SUBTYP="COVER",
+        STATUS="OFF",
+        POSIT="ON",
+        NORMAL="ON",
+    )
+    entry = MagicMock(spec=ConfigEntry)
+    entry.runtime_data = coordinator
+    entry.entry_id = "receipt_test"
+    entry.title = "Private Pool"
+    entry.data = {}
+    entry.options = {}
+    actual = await async_get_config_entry_diagnostics(hass, entry)
+    assert actual["restriction_field_receipts"]["supported"] is True
+    assert actual["restriction_field_receipts"]["objects"]["C1"]["STATUS"] is None
+    with patch.object(coordinator.controller, "field_receipt", None, create=True):
+        unsupported = await async_get_config_entry_diagnostics(hass, entry)
+    assert unsupported["restriction_field_receipts"] == {
+        "supported": False,
+        "objects": {},
+    }
+    coordinator.controller._on_notification(
+        {
+            "command": "NotifyList",
+            "objectList": [{"objnam": "C1", "params": {"STATUS": "ON"}}],
+        }
+    )
+    with patch.object(
+        coordinator.controller,
+        "field_receipt",
+        wraps=coordinator.controller.field_receipt,
+    ) as reader:
+        supported = await async_get_config_entry_diagnostics(hass, entry)
+    fields = supported["restriction_field_receipts"]
+    assert reader.call_count == sum(len(group) for group in fields["objects"].values())
+    assert fields["supported"] is True
+    receipt = fields["objects"]["C1"]["STATUS"]
+    assert receipt["age_seconds"] >= 0
+    assert isinstance(receipt["connection_generation"], int)
+    assert receipt["current_connection"] is False
+    assert fields["objects"]["C1"]["FREEZE"] is None
+    assert fields["objects"]["CV1"]["POSIT"] is None
+    # Receipt metadata never certifies complete or physically current state.
+    assert supported["restriction_contexts"] == unsupported["restriction_contexts"]
+    assert "field_freshness_unverified" in {
+        fact["code"]
+        for fact in supported["restriction_contexts"]["C1"]["unknown_dependencies"]
+    }
+    assert assessment(coordinator).covers[0].position == "closed"
+    assert assessment(coordinator).covers[0].enabled is False
+    json.dumps(supported)

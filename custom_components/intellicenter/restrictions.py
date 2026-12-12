@@ -227,7 +227,7 @@ class RestrictionIndex:
         if not connected:
             unknowns.add(ContextFact("connection_unavailable", objnam, "connection"))
             return RestrictionContext((), tuple(sorted(unknowns)), ())
-        # The model has no field timestamps or snapshot-completeness marker.
+        # Local receipts cannot establish panel sampling time or completeness.
         unknowns.add(ContextFact("field_freshness_unverified", objnam, "model"))
         topology = self._topology(objnam)
         unknowns.update(topology.unknowns)

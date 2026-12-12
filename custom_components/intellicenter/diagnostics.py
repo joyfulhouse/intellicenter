@@ -134,6 +134,21 @@ async def async_get_config_entry_diagnostics(
             for obj in coordinator.model
             if supports_restriction_context(obj)
         }
+        receipt_reader = getattr(controller, "field_receipt", None)
+        receipt_objects: dict[str, dict[str, Any]] = {}
+        if callable(receipt_reader):
+            for target in diagnostics_data["restriction_contexts"]:
+                for objnam, attributes in coordinator.restrictions.dependencies(
+                    target
+                ).items():
+                    fields = receipt_objects.setdefault(objnam, {})
+                    for attribute in sorted(attributes or ()):
+                        if attribute not in fields:
+                            fields[attribute] = receipt_reader(objnam, attribute)
+        diagnostics_data["restriction_field_receipts"] = {
+            "supported": callable(receipt_reader),
+            "objects": receipt_objects,
+        }
 
     except Exception:
         # Exception messages may contain raw permission responses or credentials.

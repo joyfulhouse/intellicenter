@@ -77,11 +77,15 @@
         "description": "IntelliCenter 시스템의 연결 설정을 구성합니다.\n\n연결됨: {host}",
         "data": {
           "keepalive_interval": "연결 유지 간격 (초)",
-          "reconnect_delay": "초기 재연결 지연 (초)"
+          "reconnect_delay": "초기 재연결 지연 (초)",
+          "telemetry_enabled": "온도 및 염도 측정값 새로 고침",
+          "telemetry_interval": "새로 고침 간격(초)"
         },
         "data_description": {
           "keepalive_interval": "연결을 유지하기 위해 연결 유지 쿼리를 보내는 빈도. 범위: 30-300초.",
-          "reconnect_delay": "연결이 끊어진 후 재연결을 시도하기 전 초기 지연. 지수 백오프 사용. 범위: 10-120초."
+          "reconnect_delay": "연결이 끊어진 후 재연결을 시도하기 전 초기 지연. 지수 백오프 사용. 범위: 10-120초.",
+          "telemetry_enabled": "비활성화해도 푸시 업데이트는 계속되지만 측정값이 오래될 수 있습니다.",
+          "telemetry_interval": "30~900초. 주기적 새로 고침을 끄면 적용되지 않습니다."
         }
       }
     }

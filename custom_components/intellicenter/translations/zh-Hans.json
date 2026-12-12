@@ -77,11 +77,15 @@
         "description": "配置 IntelliCenter 系统的连接设置。\n\n已连接到：{host}",
         "data": {
           "keepalive_interval": "保活间隔（秒）",
-          "reconnect_delay": "初始重连延迟（秒）"
+          "reconnect_delay": "初始重连延迟（秒）",
+          "telemetry_enabled": "刷新温度和盐度读数",
+          "telemetry_interval": "刷新间隔（秒）"
         },
         "data_description": {
           "keepalive_interval": "发送保活查询以维持连接的频率。范围：30-300 秒。",
-          "reconnect_delay": "连接丢失后尝试重连前的初始延迟。使用指数退避。范围：10-120 秒。"
+          "reconnect_delay": "连接丢失后尝试重连前的初始延迟。使用指数退避。范围：10-120 秒。",
+          "telemetry_enabled": "关闭后仍会接收推送更新，但读数可能过时。",
+          "telemetry_interval": "30–900 秒。关闭定期刷新时忽略此设置。"
         }
       }
     }

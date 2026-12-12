@@ -112,6 +112,7 @@ from .advanced_settings import (
 )
 from .const import (
     CALIB_ATTR,
+    DEFAULT_TELEMETRY_INTERVAL,
     DEFAULT_TRANSPORT,
     DNTSTP_ATTR,
     DOMAIN,
@@ -327,6 +328,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         keepalive_interval: int = 90,
         reconnect_delay: int = 30,
         transport: TransportType = DEFAULT_TRANSPORT,
+        telemetry_reconcile_interval: int | None = DEFAULT_TELEMETRY_INTERVAL,
     ) -> None:
         """Initialize the coordinator.
 
@@ -337,6 +339,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
             keepalive_interval: How often to send keepalive queries (seconds)
             reconnect_delay: Initial delay before reconnection attempts (seconds)
             transport: Transport type ("tcp" or "websocket")
+            telemetry_reconcile_interval: Seconds between reads, or None to disable.
         """
         super().__init__(
             hass,
@@ -374,6 +377,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
             self._model,
             coordinator=self,
             keepalive_interval=keepalive_interval,
+            telemetry_reconcile_interval=telemetry_reconcile_interval,
             transport=transport,
         )
 
@@ -1055,10 +1059,15 @@ class _CoordinatorModelController(ICModelController):
         *,
         coordinator: IntelliCenterCoordinator,
         keepalive_interval: int,
+        telemetry_reconcile_interval: int | None,
         transport: TransportType,
     ) -> None:
         super().__init__(
-            host, model, keepalive_interval=keepalive_interval, transport=transport
+            host,
+            model,
+            keepalive_interval=keepalive_interval,
+            telemetry_reconcile_interval=telemetry_reconcile_interval,
+            transport=transport,
         )
         self._coordinator = coordinator
 

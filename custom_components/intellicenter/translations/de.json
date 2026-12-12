@@ -77,11 +77,15 @@
         "description": "Konfigurieren Sie die Verbindungseinstellungen für Ihr IntelliCenter-System.\n\nVerbunden mit: {host}",
         "data": {
           "keepalive_interval": "Keepalive-Intervall (Sekunden)",
-          "reconnect_delay": "Anfängliche Wiederverbindungsverzögerung (Sekunden)"
+          "reconnect_delay": "Anfängliche Wiederverbindungsverzögerung (Sekunden)",
+          "telemetry_enabled": "Temperatur- und Salzwerte aktualisieren",
+          "telemetry_interval": "Aktualisierungsintervall (Sekunden)"
         },
         "data_description": {
           "keepalive_interval": "Wie oft Keepalive-Abfragen gesendet werden, um die Verbindung aufrechtzuerhalten. Bereich: 30-300 Sekunden.",
-          "reconnect_delay": "Anfängliche Verzögerung vor dem Wiederverbindungsversuch nach einem Verbindungsverlust. Verwendet exponentielles Backoff. Bereich: 10-120 Sekunden."
+          "reconnect_delay": "Anfängliche Verzögerung vor dem Wiederverbindungsversuch nach einem Verbindungsverlust. Verwendet exponentielles Backoff. Bereich: 10-120 Sekunden.",
+          "telemetry_enabled": "Bei Deaktivierung bleiben Push-Updates aktiv, aber Messwerte können veralten.",
+          "telemetry_interval": "30–900 Sekunden. Bei deaktivierter Aktualisierung ohne Wirkung."
         }
       }
     }

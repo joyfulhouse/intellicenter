@@ -47,6 +47,8 @@ CHEM_CONTROLLER_SUBTYPE = "ICHEM"
 # Configuration option keys
 CONF_KEEPALIVE_INTERVAL = "keepalive_interval"
 CONF_RECONNECT_DELAY = "reconnect_delay"
+CONF_TELEMETRY_ENABLED = "telemetry_enabled"
+CONF_TELEMETRY_INTERVAL = "telemetry_interval"
 CONF_TRANSPORT = "transport"
 
 # Transport type values
@@ -57,6 +59,7 @@ TransportType = Literal["tcp", "websocket"]
 # Default values for configuration options
 DEFAULT_KEEPALIVE_INTERVAL = 90  # seconds
 DEFAULT_RECONNECT_DELAY = 30  # seconds
+DEFAULT_TELEMETRY_INTERVAL = 60
 DEFAULT_TRANSPORT = "tcp"  # type: TransportType
 
 # Minimum/maximum values for configuration options
@@ -64,3 +67,5 @@ MIN_KEEPALIVE_INTERVAL = 30
 MAX_KEEPALIVE_INTERVAL = 300
 MIN_RECONNECT_DELAY = 10
 MAX_RECONNECT_DELAY = 120
+MIN_TELEMETRY_INTERVAL = 30
+MAX_TELEMETRY_INTERVAL = 900

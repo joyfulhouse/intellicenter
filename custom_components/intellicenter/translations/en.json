@@ -83,11 +83,15 @@
         "description": "Configure connection settings for your IntelliCenter system.\n\nConnected to: {host}",
         "data": {
           "keepalive_interval": "Keepalive interval (seconds)",
-          "reconnect_delay": "Initial reconnect delay (seconds)"
+          "reconnect_delay": "Initial reconnect delay (seconds)",
+          "telemetry_enabled": "Refresh temperature and salt readings",
+          "telemetry_interval": "Refresh interval (seconds)"
         },
         "data_description": {
           "keepalive_interval": "How often to send keepalive queries to maintain the connection. Range: 30-300 seconds.",
-          "reconnect_delay": "Initial delay before attempting to reconnect after a connection loss. Uses exponential backoff. Range: 10-120 seconds."
+          "reconnect_delay": "Initial delay before attempting to reconnect after a connection loss. Uses exponential backoff. Range: 10-120 seconds.",
+          "telemetry_enabled": "Push updates continue when disabled, but readings may become stale.",
+          "telemetry_interval": "30–900 seconds. Ignored when periodic refresh is off."
         }
       }
     }

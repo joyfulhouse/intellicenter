@@ -77,11 +77,15 @@
         "description": "Configure los ajustes de conexión para su sistema IntelliCenter.\n\nConectado a: {host}",
         "data": {
           "keepalive_interval": "Intervalo de keepalive (segundos)",
-          "reconnect_delay": "Retraso inicial de reconexión (segundos)"
+          "reconnect_delay": "Retraso inicial de reconexión (segundos)",
+          "telemetry_enabled": "Actualizar lecturas de temperatura y sal",
+          "telemetry_interval": "Intervalo de actualización (segundos)"
         },
         "data_description": {
           "keepalive_interval": "Con qué frecuencia enviar consultas de keepalive para mantener la conexión. Rango: 30-300 segundos.",
-          "reconnect_delay": "Retraso inicial antes de intentar reconectar después de una pérdida de conexión. Usa retroceso exponencial. Rango: 10-120 segundos."
+          "reconnect_delay": "Retraso inicial antes de intentar reconectar después de una pérdida de conexión. Usa retroceso exponencial. Rango: 10-120 segundos.",
+          "telemetry_enabled": "Al desactivarlo se siguen recibiendo notificaciones, pero las lecturas pueden quedar desactualizadas.",
+          "telemetry_interval": "30–900 segundos. Se ignora si la actualización está desactivada."
         }
       }
     }

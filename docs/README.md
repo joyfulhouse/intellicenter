@@ -17,12 +17,17 @@ Technical documentation for developers working on the Pentair IntelliCenter Home
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Technical architecture and design |
 | [DEVELOPMENT.md](./DEVELOPMENT.md) | Development environment and workflow |
 | [TESTING.md](./TESTING.md) | Test suite layout and how to run it |
+| [advanced-system-settings.md](./advanced-system-settings.md) | Advanced settings, protocol scope, and remaining device evidence |
+| [stored-history.md](./stored-history.md) | Stored history evidence dependency and HA statistics ingestion assessment |
+| [intelliblue.md](./intelliblue.md) | Purifier delivery gates, existing diagnostics and library dependencies |
+| [fdr-event-diagnostics.md](./fdr-event-diagnostics.md) | FDR/FDP diagnostics, evidence limits and HA delivery dependencies |
 | [VALIDATION.md](./VALIDATION.md) | Manual validation procedures |
 | [QUALITY_SCALE_COMPLIANCE.md](./QUALITY_SCALE_COMPLIANCE.md) | Home Assistant quality scale compliance |
 | [valve-control-implementation.md](./valve-control-implementation.md) | Valve control protocol notes and reference |
 | [pentair-app-local-protocol.md](./pentair-app-local-protocol.md) | Android app analysis findings and links to the protocol reference |
 | [pentair-app-capability-audit.md](./pentair-app-capability-audit.md) | Functionality gaps, conditional features, and unresolved app capability leads |
 | [info.md](./info.md) | HACS info panel content |
+| [firmware-lifecycle.md](./firmware-lifecycle.md) | Firmware installation evidence, HA entity acceptance criteria and release dependencies |
 | [../CHANGELOG.md](../CHANGELOG.md) | Version history and release notes |
 
 > Internal design notes, session logs, and process artifacts live in

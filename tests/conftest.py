@@ -32,6 +32,7 @@ from custom_components.intellicenter.coordinator import (
     DEFAULT_ATTRIBUTES_MAP,
     IntelliCenterCoordinator,
 )
+from custom_components.intellicenter.restrictions import RestrictionIndex
 
 ON_OFF_UNKNOWN_CASES = [
     (STATUS_ON, True),
@@ -311,6 +312,7 @@ def complete_light_group_model() -> PoolModel:
     model = PoolModel(DEFAULT_ATTRIBUTES_MAP)
     model.add_objects(
         [
+            {"objnam": "SYS", "params": {"OBJTYP": SYSTEM_TYPE, "VER": "1.064"}},
             {
                 "objnam": "GROUP",
                 "params": {
@@ -505,6 +507,8 @@ def mock_coordinator(
     # Configure model
     mock_coord.model = pool_model
 
+    mock_coord.restrictions = RestrictionIndex(pool_model)
+
     # Configure controller with all convenience methods
     mock_controller = MagicMock()
     real_model_controller = ICModelController("192.0.2.1", pool_model)
@@ -524,6 +528,34 @@ def mock_coordinator(
         side_effect=get_circuit_group_members
     )
     mock_controller.get_circuits_in_group = MagicMock(side_effect=get_circuits_in_group)
+
+    def get_light_group_capabilities(group_objnam: str) -> Any:
+        """Delegate Color Sync eligibility to the real library gate.
+
+        The cached system info comes from ``mock_coord.system_info``; the
+        model's single SYSTEM object (if any) supplies its object name.
+        """
+        real_model_controller._model = mock_coord.model
+        info = mock_coord.system_info
+        systems = mock_coord.model.get_by_type(SYSTEM_TYPE)
+        real_model_controller._system_info = (
+            None
+            if info is None
+            else ICSystemInfo(
+                systems[0].objnam if systems else "SYS",
+                {
+                    "VER": info.sw_version,
+                    "PROPNAME": "Pool",
+                    "SNAME": "Pool",
+                    "MODE": "ENGLISH",
+                },
+            )
+        )
+        return real_model_controller.get_light_group_capabilities(group_objnam)
+
+    mock_controller.get_light_group_capabilities = MagicMock(
+        side_effect=get_light_group_capabilities
+    )
     # Convenience methods from pyintellicenter v0.1.2
     mock_controller.set_vacation_mode = AsyncMock()
     mock_controller.set_ph_setpoint = AsyncMock()

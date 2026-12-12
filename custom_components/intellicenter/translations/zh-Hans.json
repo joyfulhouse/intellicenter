@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "此 IntelliCenter 固件不报告泳池盖位置(无 POSIT 属性);不支持打开/关闭。请更新面板固件以控制泳池盖。"
     },
+    "schedule_toggle_unsupported": {
+      "message": "尚不支持从 Home Assistant 启用或停用 IntelliCenter 计划：面板的本地 API 会接受更改，但不会应用。请使用 Pentair 应用启用或停用该计划。参见 {issue_url}。"
+    },
     "invalid_heat_mode": {
       "message": "所选加热模式不适用于该水体。"
     },
@@ -162,6 +165,15 @@
     },
     "unknown_light_effect": {
       "message": "此 IntelliCenter 灯不支持所请求的灯光效果。"
+    },
+    "calibration_unavailable": {
+      "message": "Calibration is unavailable for this sensor, firmware or panel unit. Check the connection and sensor readback."
+    },
+    "invalid_calibration": {
+      "message": "Enter an offset within the verified limits and step shown for this sensor."
+    },
+    "calibration_unconfirmed": {
+      "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
     }
   }
 }

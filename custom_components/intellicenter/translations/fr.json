@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "Ce micrologiciel IntelliCenter ne signale pas la position de la couverture (pas d'attribut POSIT) ; l'ouverture/fermeture n'est pas prise en charge. Mettez à jour le micrologiciel du panneau pour contrôler la couverture."
     },
+    "schedule_toggle_unsupported": {
+      "message": "L'activation ou la désactivation d'une programmation IntelliCenter depuis Home Assistant n'est pas encore prise en charge : l'API locale du panneau accepte la modification mais ne l'applique pas. Utilisez l'application Pentair pour activer ou désactiver la programmation. Voir {issue_url}."
+    },
     "invalid_heat_mode": {
       "message": "Le mode de chauffage sélectionné n'est pas disponible pour ce bassin."
     },
@@ -162,6 +165,15 @@
     },
     "unknown_light_effect": {
       "message": "L'effet lumineux demandé n'est pas pris en charge par cette lampe IntelliCenter."
+    },
+    "calibration_unavailable": {
+      "message": "Calibration is unavailable for this sensor, firmware or panel unit. Check the connection and sensor readback."
+    },
+    "invalid_calibration": {
+      "message": "Enter an offset within the verified limits and step shown for this sensor."
+    },
+    "calibration_unconfirmed": {
+      "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
     }
   }
 }

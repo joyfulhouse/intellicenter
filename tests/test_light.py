@@ -20,6 +20,7 @@ from pyintellicenter import (
     ICConnectionError,
     ICError,
     ICLightGroupError,
+    LightGroupAction,
     PoolModel,
     PoolObject,
 )
@@ -360,12 +361,14 @@ async def test_peer_light_subtype_push_invalidates_name_count_cache(
         )
         assert first_entity.name == updated_name
         assert first_entity.name == updated_name
-        assert model_iterations == 2
+        # Two name-count scans plus one shared restriction topology scan.
+        assert model_iterations == 3
 
         first.update({STATUS_ATTR: "ON"})
         coordinator.async_set_updated_data({"GLOW1": {STATUS_ATTR: "ON"}})
         assert first_entity.name == updated_name
-        assert model_iterations == 2
+        # Two name-count scans plus one shared restriction topology scan.
+        assert model_iterations == 3
 
     remove_first()
     remove_peer()
@@ -429,7 +432,8 @@ async def test_disabled_peer_subtype_push_invalidates_name_count_cache(
 
         assert first_entity.name == "GloBrite"
         assert first_entity.name == "GloBrite"
-        assert model_iterations == 2
+        # Two name-count scans plus one shared restriction topology scan.
+        assert model_iterations == 3
 
     remove_first()
 
@@ -904,7 +908,7 @@ async def test_complete_non_glow_color_group_keeps_effects_but_rejects_sync(
 
 @pytest.mark.parametrize(
     "version",
-    (None, "1.063", "1.065", "IC: 1.064", "1.064 ", "1.064-build7"),
+    (None, "1.063", "1.065", "1.064 ", "1.064-build7", "IC: 1.0640"),
 )
 async def test_color_sync_group_rejects_non_exact_raw_firmware(
     complete_light_group_model: PoolModel,
@@ -1606,7 +1610,7 @@ async def test_color_sync_rejects_unsupported_group_topologies_before_library_ca
 
 @pytest.mark.parametrize(
     "firmware",
-    (None, "1.063", "1.065", "IC: 1.064", "1.064 ", "1.064-build7"),
+    (None, "1.063", "1.065", "IC: 1.0640", "1.064 ", "1.064-build7"),
 )
 async def test_color_sync_rejects_non_exact_firmware_before_library_call(
     complete_light_group_model: PoolModel,
@@ -1706,3 +1710,43 @@ async def test_only_color_sync_group_action_is_exposed() -> None:
     assert not hasattr(PoolLight, "async_color_set")
     assert not hasattr(PoolLight, "async_color_swim")
     assert not any("member" in name and "position" in name for name in dir(PoolLight))
+
+
+async def test_color_sync_eligibility_is_the_library_decision(
+    complete_light_group_model: PoolModel,
+    mock_coordinator: MagicMock,
+) -> None:
+    """The integration defers to the library gate instead of re-parsing VER.
+
+    pyintellicenter#134: both used to compare the raw VER to "1.064", which a
+    real panel ("IC: 1.064 , ICWEB:...") never reports.
+    """
+    mock_coordinator.model = complete_light_group_model
+    _set_firmware(mock_coordinator, "IC: 1.064 , ICWEB:2021-10-19 1.007")
+    parent = complete_light_group_model["GROUP"]
+    assert parent is not None
+    capabilities = MagicMock()
+    controller = mock_coordinator.controller
+    controller.get_light_group_capabilities = MagicMock(return_value=capabilities)
+
+    capabilities.validated_actions = frozenset({LightGroupAction.SYNC})
+    assert light_platform._is_color_sync_eligible(mock_coordinator, parent)
+    controller.get_light_group_capabilities.assert_called_with("GROUP")
+
+    capabilities.validated_actions = frozenset()
+    assert not light_platform._is_color_sync_eligible(mock_coordinator, parent)
+
+
+@pytest.mark.parametrize("version", ("1.064", "IC: 1.064 , ICWEB:2021-10-19 1.007"))
+async def test_color_sync_group_accepts_real_panel_firmware_text(
+    complete_light_group_model: PoolModel,
+    mock_coordinator: MagicMock,
+    version: str,
+) -> None:
+    """pyintellicenter#134: the VER real panels report is eligible end to end."""
+    mock_coordinator.model = complete_light_group_model
+    _set_firmware(mock_coordinator, version)
+    parent = complete_light_group_model["GROUP"]
+    assert parent is not None
+
+    assert light_platform._is_color_sync_eligible(mock_coordinator, parent)

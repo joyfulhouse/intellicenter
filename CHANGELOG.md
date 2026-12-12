@@ -7,8 +7,156 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.13.2] - 2026-12-09
+
 ### Fixed
 
+- The schedule enable/disable switch no longer pretends to work (#218).
+  IntelliCenter acknowledges the `SCHED.STATUS` write it sent but never
+  applies it, so the switch showed OFF while the schedule kept running. The
+  switch now always shows the panel-reported state, and turning it on or off
+  raises an error without sending anything. Use the Pentair app to enable or
+  disable schedules until the panel's real command is captured. The entity
+  and its ID are unchanged.
+
+## [3.13.1] - 2026-12-06
+
+### Fixed
+
+- Color Sync was always refused on real panels, because their firmware
+  version reads `IC: 1.064 , ICWEB:...` and was compared verbatim to `1.064`
+  (pyintellicenter #134).
+  - The integration's eligibility check now asks pyintellicenter's
+    `get_light_group_capabilities()` instead of duplicating the gate.
+  - The integration now requires `pyintellicenter==0.3.4`, which parses the
+    IC version in both library gates. Every other Sync gate is unchanged.
+  - The physical result of Sync on GloBrite fixtures is still unmeasured on
+    hardware.
+
+## [3.13.0] - 2026-12-06
+
+### Changed
+
+- Require stable `pyintellicenter==0.3.3`. 3.13.0b1 soaked about 9.5 hours in
+  production on HA 2026.12.0 with firmware 1.064. It reloaded cleanly across
+  five HA restarts with zero failed requests. No panel outage occurred, so
+  `intellicenter_reconnected` was covered by tests only, not exercised on
+  hardware.
+
+### Documentation
+
+- Corrected GloBrite guidance with owner-authorized device results
+  (pyintellicenter #132):
+  - `effect` updates within about 1 s, but the light takes about 16 s to
+    change. Wait at least 30 s before turning it off or sending another
+    effect.
+  - Re-sending the current effect is ignored. A different effect repairs a
+    desync.
+- Replaced the Color Sync recovery recipe with a production-derived,
+  scrubbed sample: an `intellicenter_reconnected`-driven "colour unverified"
+  automation and a per-light re-sequence script.
+- Documented that Color Sync is currently refused on real panels
+  (pyintellicenter #134).
+
+## [3.13.0b1] - 2026-12-06
+
+### Changed
+
+- Require `pyintellicenter==0.3.3b1` (outage record and colour-state docs, #132).
+
+### Added
+
+- `intellicenter_reconnected` event, fired after every panel-connection outage,
+  with `disconnected_at`, `reconnected_at` and `outage_seconds`. The most recent
+  outage is also included in diagnostics. IntelliCenter cannot report a panel
+  restart, so automations should treat each event as a possible power loss.
+  Example: marking GloBrite colours unverified (pyintellicenter #132).
+
+### Documentation
+
+- A light's `effect` is the last commanded effect, not a measurement. Added a
+  Color Sync recovery recipe for individually driven GloBrite members: turn
+  both off, sync, turn the group off, restore each member. Clarified that the
+  Sync prestate includes the group itself.
+
+## [3.12.2] - 2026-10-27
+
+### Documentation
+
+- Document panel alert-preference configuration dependencies, critical/unknown
+  flag preservation, verified readback, and offline/entity lifecycle requirements
+  (#188, pyintellicenter #102). Preference controls remain unavailable.
+
+### Fixed
+
+- Reconcile stale temperature aliases and IntelliChlor salt through periodic
+  authoritative readback with pyintellicenter 0.3.2. Push updates remain the
+  immediate path; the default reconciliation interval is 60 seconds (bounds
+  and batching follow the library design). SOURCE and PROBE remain independent.
+  Salt staleness has not been attributed to the same cause; see the
+  [issue #212 RCA](https://github.com/joyfulhouse/intellicenter/issues/212#issuecomment-6422806614).
+  Software tests do not validate physical firmware behavior.
+- Redact local permission credentials recursively in Home Assistant diagnostics,
+  including mixed-case keys and the unloaded-entry path; omit potentially
+  sensitive exception text. Raw controller/model values remain unchanged.
+
+## [3.12.1] - 2026-10-23
+
+### Changed
+
+- Pin published pyintellicenter 0.3.1 for diagnostic password masking and
+  rejected-payload redaction, preserving raw protocol values and capability gates.
+- Restriction context now explicitly reports unverified field freshness while
+  connected, including after partial updates and reconnects, independently of
+  measured equipment state.
+
+### Fixed
+
+- Physical heater diagnostics now return unknown for active or incomplete body
+  telemetry instead of treating selected sources, HCOMBO modes, or cooling as
+  confirmed physical heating. Known inactivity remains off; entity IDs are
+  preserved. Source attribution still requires hardware captures; see
+  [heater evidence limits](docs/heater-activity-attribution.md).
+
+## [3.12.0] - 2026-10-22
+
+### Changed
+
+- Promote the 3.12 beta series to stable and pin pyintellicenter 0.3.0, the
+  stable release of the soaked 0.3.0b1 protocol implementation.
+- Production evidence spans October 20 at 18:46 UTC through October 22 at
+  17:21 UTC on Home Assistant Yellow / HA 2026.10.2, including two scheduled
+  circulation cycles and an intervening HA restart. All 70 enabled entities
+  remain present; the two previously unknown covers remain unknown. Pool/spa
+  setpoints and the separation of selected heater operation from actual
+  heating status are preserved. See [production evidence](docs/PRODUCTION_SOAK_3.12.0.md)
+  for counter boundaries, observations, and limitations.
+- Includes guarded manual priority, optional read-only advanced-setting
+  diagnostics, explicit unknown restriction dependencies, and the heater
+  activity display fixes described in the beta entries below.
+- Firmware installation, group commissioning, unverified calibration, and
+  broader light actions remain disabled pending device evidence. The soak
+  does not validate active heating, forced reconnects, service-mode/MANOVR
+  writes, calibration, firmware installation, or commissioning.
+
+
+## [3.12.0b2] - 2026-10-20
+
+### Added
+
+- Separate guarded manual-priority (MANOVR) control and optional read-only advanced-setting diagnostics (#190).
+- Read-only freeze, cover, and unresolved restriction context for operational equipment (#191).
+- Staged sensor calibration numbers with explicit temperature-delta conversion and verified readback (#192). Hardware support remains empty; no calibration controls are activated.
+
+### Changed
+
+- Pin the beta to pyintellicenter 0.3.0b1 so installations exercise the reviewed library APIs and lifecycle changes.
+- Firmware installation, group commissioning, unverified calibration, and broader light actions remain disabled pending device evidence.
+
+### Fixed
+
+- Invalidate advanced settings immediately on disconnect, including fast reconnects that bypass the delayed announcement (#193).
+- Reject stale calibration responses across newer observations or reconnects, while recognizing fresh unchanged offsets (#192).
 - **Heater activity display** (#182) - Preserve the selected gas/heater operation while showing panel-reported activity through a dynamic icon and an always-present `heating_status` attribute (`heating`, `idle`, `off`, `unknown`, or `cooling` for an assigned cooling heater). Missing or malformed activity telemetry no longer claims heating. Dashboards can show mode and activity separately; automations that tested for an absent `heating_status` should now test for `off`.
 
 ## [3.12.0b1] - 2026-10-15
@@ -432,7 +580,16 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.7.0...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...HEAD
+[3.13.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...v3.13.2
+[3.13.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...v3.13.1
+[3.13.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0b1...v3.13.0
+[3.13.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.2...v3.13.0b1
+[3.12.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.1...v3.12.2
+[3.12.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.0...v3.12.1
+[3.12.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.11.1...v3.12.0
+[3.12.0b2]: https://github.com/joyfulhouse/intellicenter/compare/v3.12.0b1...v3.12.0b2
+[3.12.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.11.1...v3.12.0b1
 [3.7.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.6.6...v3.7.0
 [3.6.6]: https://github.com/joyfulhouse/intellicenter/compare/v3.6.5...v3.6.6
 [3.6.5]: https://github.com/joyfulhouse/intellicenter/compare/v3.6.4...v3.6.5

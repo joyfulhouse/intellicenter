@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "Deze IntelliCenter-firmware rapporteert geen afdekkingspositie (geen POSIT-attribuut); openen/sluiten wordt niet ondersteund. Werk de paneelfirmware bij om de afdekking te bedienen."
     },
+    "schedule_toggle_unsupported": {
+      "message": "Het in- of uitschakelen van een IntelliCenter-schema vanuit Home Assistant wordt nog niet ondersteund: de lokale API van het paneel accepteert de wijziging maar past deze niet toe. Gebruik de Pentair-app om het schema in of uit te schakelen. Zie {issue_url}."
+    },
     "invalid_heat_mode": {
       "message": "De geselecteerde verwarmingsmodus is niet beschikbaar voor dit bassin."
     },
@@ -162,6 +165,15 @@
     },
     "unknown_light_effect": {
       "message": "Het gevraagde lichteffect wordt niet ondersteund door deze IntelliCenter-lamp."
+    },
+    "calibration_unavailable": {
+      "message": "Calibration is unavailable for this sensor, firmware or panel unit. Check the connection and sensor readback."
+    },
+    "invalid_calibration": {
+      "message": "Enter an offset within the verified limits and step shown for this sensor."
+    },
+    "calibration_unconfirmed": {
+      "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
     }
   }
 }

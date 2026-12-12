@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "Este firmware IntelliCenter não reporta a posição da cobertura (sem atributo POSIT); abrir/fechar não é suportado. Atualize o firmware do painel para controlar a cobertura."
     },
+    "schedule_toggle_unsupported": {
+      "message": "Ainda não é possível ativar ou desativar uma programação do IntelliCenter a partir do Home Assistant: a API local do painel aceita a alteração, mas não a aplica. Use o aplicativo Pentair para ativar ou desativar a programação. Consulte {issue_url}."
+    },
     "invalid_heat_mode": {
       "message": "O modo de aquecimento selecionado não está disponível para este corpo d'água."
     },
@@ -162,6 +165,15 @@
     },
     "unknown_light_effect": {
       "message": "O efeito de luz solicitado não é suportado por esta luz IntelliCenter."
+    },
+    "calibration_unavailable": {
+      "message": "Calibration is unavailable for this sensor, firmware or panel unit. Check the connection and sensor readback."
+    },
+    "invalid_calibration": {
+      "message": "Enter an offset within the verified limits and step shown for this sensor."
+    },
+    "calibration_unconfirmed": {
+      "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
     }
   }
 }

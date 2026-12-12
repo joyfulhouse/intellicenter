@@ -10,13 +10,17 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 import logging
+import re
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 from pyintellicenter import (
     # Attribute constants for tracking
     ACT_ATTR,
@@ -96,15 +100,22 @@ from pyintellicenter import (
     ICConnectionHandler,
     ICModelController,
     ICSystemInfo,
+    ObjectEntry,
     PoolModel,
     PoolObject,
 )
 
+from .advanced_settings import (
+    CONFIGURATION_SETTINGS,
+    MANOVR_ATTR,
+    manual_priority_supported,
+)
 from .const import (
     CALIB_ATTR,
     DEFAULT_TRANSPORT,
     DNTSTP_ATTR,
     DOMAIN,
+    EVENT_RECONNECTED,
     LIMIT_ATTR,
     MANHT_ATTR,
     PORT_ATTR,
@@ -114,6 +125,7 @@ from .const import (
     SINGLE_ATTR,
     TransportType,
 )
+from .restrictions import RestrictionIndex
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -250,7 +262,7 @@ DEFAULT_ATTRIBUTES_MAP: dict[str, set[str]] = {
         SPEED_ATTR,  # RPM setpoint when SELECT=RPM
         GPM_ATTR,  # GPM setpoint when SELECT=GPM
     },
-    SENSE_TYPE: {SNAME_ATTR, SOURCE_ATTR, PROBE_ATTR, CALIB_ATTR},
+    SENSE_TYPE: {SNAME_ATTR, SOURCE_ATTR, PROBE_ATTR, CALIB_ATTR, STATUS_ATTR},
     SCHED_TYPE: {
         SNAME_ATTR,
         STATUS_ATTR,
@@ -279,6 +291,16 @@ DEFAULT_ATTRIBUTES_MAP: dict[str, set[str]] = {
 }
 
 
+# MANOVR's object type is not established by the static save builder. Request
+# only this key on tracked equipment/clock objects (not relationship rows) before
+# exposing a control. Do not alias it to SYSTEM.MANHT.
+for _setting in CONFIGURATION_SETTINGS:
+    DEFAULT_ATTRIBUTES_MAP.setdefault(_setting.object_type, set()).add(_setting.key)
+for _objtype, _attributes in DEFAULT_ATTRIBUTES_MAP.items():
+    if _objtype != CIRCGRP_TYPE:
+        _attributes.add(MANOVR_ATTR)
+
+
 class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
     """Coordinator for IntelliCenter push-based updates.
 
@@ -293,6 +315,9 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
     """
 
     config_entry: ConfigEntry
+    # Most recent completed panel-connection outage, as fired with
+    # EVENT_RECONNECTED; ``None`` until the first reconnect.
+    last_outage: dict[str, Any] | None = None
 
     def __init__(
         self,
@@ -328,6 +353,10 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         self._failed_object_update_listeners: dict[CALLBACK_TYPE, None] = {}
         self._logged_object_update_failures: set[CALLBACK_TYPE] = set()
         self._structural_refresh = False
+        self._calibration_generation = 0
+        self._calibration_sequence = 0
+        self._calibration_revisions: dict[str, int] = {}
+        self._calibration_context_revision = 0
 
         self.config_entry = entry
         self._host = host
@@ -337,11 +366,13 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
 
         # Create the model with attribute tracking
         self._model = PoolModel(DEFAULT_ATTRIBUTES_MAP)
+        self.restrictions = RestrictionIndex(self._model)
 
         # Create the controller
-        self._controller = ICModelController(
+        self._controller = _CoordinatorModelController(
             host,
             self._model,
+            coordinator=self,
             keepalive_interval=keepalive_interval,
             transport=transport,
         )
@@ -376,6 +407,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         # is ignored - the seed captures that full initial object set instead.
         self._known_objnams: set[str] = set()
         self._started = False
+        self.last_outage = None
         self._new_objects_listeners: list[NewObjectsListener] = []
         self._removed_objects_listeners: list[RemovedObjectsListener] = []
         # Runtime-added objects may receive tracked attributes across multiple
@@ -440,6 +472,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
     @callback
     def _async_refresh_object_listener_index(self) -> None:
         """Rebuild dependency edges after the pool-model structure changes."""
+        self.restrictions.invalidate()
         self._object_update_listeners.clear()
         for update_callback, context in self._object_update_contexts.items():
             context.invalidate()
@@ -506,6 +539,26 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         """
         return self._handler.connected
 
+    def calibration_revision(self, objnam: str) -> tuple[int, int, int]:
+        """Identify the connection, target readback and panel-unit revision."""
+        return (
+            self._calibration_generation,
+            self._calibration_revisions.get(objnam, 0),
+            self._calibration_context_revision,
+        )
+
+    def calibration_is_fresh(self, objnam: str) -> bool:
+        """Require explicit CALIB delivery after the initial connection is lost."""
+        return self.connected and (
+            self._calibration_generation == 0 or objnam in self._calibration_revisions
+        )
+
+    @callback
+    def async_invalidate_calibration(self) -> None:
+        """Invalidate pending reads and cached calibration before reconnect starts."""
+        self._calibration_generation += 1
+        self._calibration_revisions.clear()
+
     async def async_start(self) -> None:
         """Start the connection to the IntelliCenter."""
 
@@ -546,6 +599,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         ``async_unload_entry`` cannot complete - and a reload cannot reconnect
         - over a connection that is still closing.
         """
+        self.async_invalidate_calibration()
         # Cancel stop listener
         if self._stop_listener:
             self._stop_listener()
@@ -624,6 +678,22 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
 
         return _remove_listener
 
+    @staticmethod
+    def _redispatch_value_ready(obj: PoolObject, key: str) -> bool:
+        """Retry unusable probe and manual-priority values until supported."""
+        value = obj[key]
+        if key == MANOVR_ATTR:
+            return manual_priority_supported(value)
+        if obj.objtype == SENSE_TYPE:
+            if key == STATUS_ATTR:
+                return bool(value == "OK")
+            if key == PROBE_ATTR:
+                return type(value) is int or (
+                    isinstance(value, str)
+                    and re.fullmatch(r"[+-]?[0-9]+", value.strip()) is not None
+                )
+        return bool(value)
+
     @callback
     def _seed_redispatch_bookkeeping(
         self, obj: PoolObject, *, only_if_deferred: bool = False
@@ -632,7 +702,9 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         tracked_keys = DEFAULT_ATTRIBUTES_MAP.get(obj.objtype, set())
         completeness_keys = tracked_keys - _SLOTTED_ATTRS
         seen_keys = set(obj.attribute_keys) & tracked_keys
-        pending_truthy_keys = {key for key in seen_keys if not obj[key]}
+        pending_truthy_keys = {
+            key for key in seen_keys if not self._redispatch_value_ready(obj, key)
+        }
         if only_if_deferred and not (
             completeness_keys - seen_keys or pending_truthy_keys
         ):
@@ -769,11 +841,17 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
             arrived_keys = attributes.keys() & obj.attribute_keys & tracked_keys
             new_keys = arrived_keys - seen_keys
             became_truthy = {
-                key for key in arrived_keys & pending_truthy_keys if obj[key]
+                key
+                for key in arrived_keys & pending_truthy_keys
+                if self._redispatch_value_ready(obj, key)
             }
             if new_keys or became_truthy:
                 seen_keys.update(arrived_keys)
-                pending_truthy_keys.update(key for key in new_keys if not obj[key])
+                pending_truthy_keys.update(
+                    key
+                    for key in new_keys
+                    if not self._redispatch_value_ready(obj, key)
+                )
                 pending_truthy_keys.difference_update(became_truthy)
                 ready_objnams.add(objnam)
                 completeness_keys = tracked_keys - _SLOTTED_ATTRS
@@ -848,6 +926,21 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         changes: dict[str, dict[str, Any]] = {
             objnam: attrs for objnam, attrs in data.items() if attrs is not None
         }
+        # Record revisions before discovery/listener fan-out, including when a
+        # number is disabled or has not yet registered a coordinator listener.
+        for objnam, attrs in data.items():
+            obj = self._model[objnam]
+            if attrs is None:
+                self._calibration_revisions.pop(objnam, None)
+            elif obj is not None:
+                if obj.objtype == SENSE_TYPE and CALIB_ATTR in attrs:
+                    self._calibration_sequence += 1
+                    if self.connected:
+                        self._calibration_revisions[objnam] = self._calibration_sequence
+                elif (
+                    obj.objtype == SYSTEM_TYPE and {MODE_ATTR, VER_ATTR} & attrs.keys()
+                ):
+                    self._calibration_context_revision += 1
         if removed:
             self._async_remove_objects(removed)
 
@@ -908,6 +1001,19 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
                 )
 
     @callback
+    def async_invalidate_advanced_settings(self) -> None:
+        """Require fresh readback for advanced settings after a connection loss."""
+        # Surviving PoolObjects retain omitted keys across reconnects. Clear only
+        # advanced settings, leaving calibration freshness to its own lifecycle.
+        for obj in self._model:
+            keys = {MANOVR_ATTR} | {
+                setting.key
+                for setting in CONFIGURATION_SETTINGS
+                if setting.object_type == obj.objtype
+            }
+            obj.update(dict.fromkeys(keys & obj.attribute_keys))
+
+    @callback
     def async_set_connection_state(self, connected: bool) -> None:
         """Update the connection state.
 
@@ -919,6 +1025,9 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         rendering the availability change - plus surfacing equipment added while
         the connection was down.
         """
+        if not connected:
+            self.async_invalidate_calibration()
+            self.async_invalidate_advanced_settings()
         # A reconnect re-fetches the full object list into the model; surface any
         # equipment that was added while the connection was down.
         if connected:
@@ -934,6 +1043,53 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         self.data = {}
         # Notify all listeners of the connection state change
         self.async_update_listeners()
+
+
+class _CoordinatorModelController(ICModelController):
+    """Retain explicit CALIB observations suppressed by library diff filtering."""
+
+    def __init__(
+        self,
+        host: str,
+        model: PoolModel,
+        *,
+        coordinator: IntelliCenterCoordinator,
+        keepalive_interval: int,
+        transport: TransportType,
+    ) -> None:
+        super().__init__(
+            host, model, keepalive_interval=keepalive_interval, transport=transport
+        )
+        self._coordinator = coordinator
+
+    def _apply_updates(
+        self, changes_as_list: list[ObjectEntry]
+    ) -> dict[str, dict[str, Any]]:
+        updates = super()._apply_updates(changes_as_list)
+        observed: dict[str, dict[str, Any]] = {}
+        # Keep the library's tolerance for malformed wire entries.
+        raw_entries: list[Any] = changes_as_list
+        for entry in raw_entries:
+            if not isinstance(entry, dict):
+                continue
+            objnam, params = entry.get("objnam"), entry.get("params")
+            if not isinstance(objnam, str) or not isinstance(params, dict):
+                continue
+            sensor = self._model[objnam]
+            if (
+                sensor is not None
+                and sensor.objtype == SENSE_TYPE
+                and CALIB_ATTR in params
+                and CALIB_ATTR not in updates.get(objnam, {})
+                and type(params[CALIB_ATTR]) is type(sensor[CALIB_ATTR])
+                and params[CALIB_ATTR] == sensor[CALIB_ATTR]
+            ):
+                observed[objnam] = {CALIB_ATTR: sensor[CALIB_ATTR]}
+        if observed:
+            # Reconnect may deliver exactly the previous offset. A numeric diff
+            # is not required for freshness or to fence an in-flight older read.
+            self._coordinator.async_set_updated_data(observed)
+        return updates
 
 
 class _CoordinatorConnectionHandler(ICConnectionHandler):
@@ -954,6 +1110,21 @@ class _CoordinatorConnectionHandler(ICConnectionHandler):
         """
         super().__init__(controller, time_between_reconnects=time_between_reconnects)
         self._coordinator = coordinator
+        # (UTC wall time, monotonic) of the first disconnect of the current
+        # outage; several disconnect paths can fire for one dead link.
+        self._outage_started: tuple[datetime, float] | None = None
+
+    @callback
+    def _on_disconnect(
+        self, controller: ICBaseController, exc: Exception | None
+    ) -> None:
+        """Invalidate both settings lifecycles before debounced reconnect events."""
+        if not self._stopped:
+            self._coordinator.async_invalidate_calibration()
+            self._coordinator.async_invalidate_advanced_settings()
+            if self._outage_started is None and self._coordinator._started:
+                self._outage_started = (dt_util.utcnow(), time.monotonic())
+        super()._on_disconnect(controller, exc)
 
     def on_started(self, controller: ICBaseController) -> None:
         """Handle initial connection to the Pentair system."""
@@ -973,6 +1144,29 @@ class _CoordinatorConnectionHandler(ICConnectionHandler):
         prop_name = system_info.prop_name if system_info else "Unknown"
         _LOGGER.info("Reconnected to IntelliCenter: '%s'", prop_name)
         self._coordinator.async_set_connection_state(True)
+        self._async_publish_outage()
+
+    @callback
+    def _async_publish_outage(self) -> None:
+        """Record the finished outage and fire ``intellicenter_reconnected``.
+
+        The panel cannot say whether it restarted, so this reports only the
+        client-side outage. ``disconnected_at``/``outage_seconds`` are ``None``
+        when no disconnect was observed for this reconnect.
+        """
+        started = self._outage_started
+        self._outage_started = None
+        reconnected_at = dt_util.utcnow()
+        outage: dict[str, Any] = {
+            "config_entry_id": self._coordinator.config_entry.entry_id,
+            "disconnected_at": started[0].isoformat() if started else None,
+            "reconnected_at": reconnected_at.isoformat(),
+            "outage_seconds": (
+                round(max(0.0, time.monotonic() - started[1]), 1) if started else None
+            ),
+        }
+        self._coordinator.last_outage = outage
+        self._coordinator.hass.bus.async_fire(EVENT_RECONNECTED, outage)
 
     @callback
     def on_retrying(self, delay: int) -> None:

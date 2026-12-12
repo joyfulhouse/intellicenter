@@ -139,6 +139,9 @@
     "cover_position_unsupported": {
       "message": "이 IntelliCenter 펌웨어는 커버 위치를 보고하지 않습니다(POSIT 속성 없음). 열기/닫기가 지원되지 않습니다. 커버를 제어하려면 패널 펌웨어를 업데이트하세요."
     },
+    "schedule_toggle_unsupported": {
+      "message": "Home Assistant에서 IntelliCenter 일정을 활성화하거나 비활성화하는 기능은 아직 지원되지 않습니다. 패널의 로컬 API가 변경을 수락하지만 적용하지 않습니다. 일정을 활성화하거나 비활성화하려면 Pentair 앱을 사용하세요. {issue_url} 참조."
+    },
     "invalid_heat_mode": {
       "message": "선택한 가열 모드는 이 수역에서 사용할 수 없습니다."
     },
@@ -162,6 +165,15 @@
     },
     "unknown_light_effect": {
       "message": "요청한 조명 효과는 이 IntelliCenter 조명에서 지원되지 않습니다."
+    },
+    "calibration_unavailable": {
+      "message": "Calibration is unavailable for this sensor, firmware or panel unit. Check the connection and sensor readback."
+    },
+    "invalid_calibration": {
+      "message": "Enter an offset within the verified limits and step shown for this sensor."
+    },
+    "calibration_unconfirmed": {
+      "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
     }
   }
 }

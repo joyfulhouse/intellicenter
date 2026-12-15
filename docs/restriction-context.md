@@ -72,7 +72,7 @@ field does not certify the freshness of other fields or the complete snapshot.
 
 Downloaded diagnostics also include `restriction_field_receipts`. Its `supported`
 flag reports whether the controller provides `field_receipt(objnam, attribute)`
-(available in the pinned pyintellicenter 0.3.4). `objects` maps dependency IDs
+(available in pyintellicenter 0.3.4 and later). `objects` maps dependency IDs
 to field receipt metadata or `null` for unobserved fields. Metadata includes local
 `age_seconds`, `connection_generation`, and `current_connection`. Unchanged received
 values refresh receipts; reconnect clears them even if old model values survive.

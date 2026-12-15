@@ -7,12 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.14.0] - 2026-12-14
+
 ### Added
 
 - Downloaded diagnostics include local field receipt ages for restriction
   dependencies, without assuming the panel data is fresh (#187).
 - Configure the periodic temperature and salt readback interval (30–900 seconds)
   or disable it in integration options. The default remains 60 seconds (#214).
+
+### Changed
+
+- Include the full GPL license in the downloadable integration ZIP.
+- Use pyintellicenter 0.4.0 for serialized telemetry reconciliation.
+- Document the Pentair app capability audit and the evidence required
+  before enabling schedule changes (#188, #218).
 
 ### Fixed
 
@@ -596,7 +605,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0...HEAD
+[3.14.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0
 [3.13.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...v3.13.2
 [3.13.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...v3.13.1
 [3.13.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0b1...v3.13.0

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Include the full GPL license in the downloadable integration ZIP.
 - Use pyintellicenter 0.4.0 for serialized telemetry reconciliation.
 - Document the Pentair app capability audit and the evidence required
   before enabling schedule changes (#188, #218).

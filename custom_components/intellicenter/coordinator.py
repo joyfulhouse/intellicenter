@@ -126,6 +126,7 @@ from .const import (
     SINGLE_ATTR,
     TransportType,
 )
+from .evidence import EvidenceRecorder, capture_attribute_map
 from .restrictions import RestrictionIndex
 
 _LOGGER = logging.getLogger(__name__)
@@ -329,6 +330,7 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         reconnect_delay: int = 30,
         transport: TransportType = DEFAULT_TRANSPORT,
         telemetry_reconcile_interval: int | None = DEFAULT_TELEMETRY_INTERVAL,
+        evidence_capture: bool = False,
     ) -> None:
         """Initialize the coordinator.
 
@@ -340,6 +342,8 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
             reconnect_delay: Initial delay before reconnection attempts (seconds)
             transport: Transport type ("tcp" or "websocket")
             telemetry_reconcile_interval: Seconds between reads, or None to disable.
+            evidence_capture: Record timestamped panel reports for diagnostics
+                and subscribe to the read-only capture-only fields.
         """
         super().__init__(
             hass,
@@ -367,8 +371,18 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         self._reconnect_delay = reconnect_delay
         self._transport = transport
 
-        # Create the model with attribute tracking
-        self._model = PoolModel(DEFAULT_ATTRIBUTES_MAP)
+        # Opt-in evidence capture: in-memory only, never sends panel writes.
+        self.evidence: EvidenceRecorder | None = (
+            EvidenceRecorder() if evidence_capture else None
+        )
+
+        # Create the model with attribute tracking. Capture adds read-only
+        # subscription fields to a private copy; the default map is unchanged.
+        self._model = PoolModel(
+            capture_attribute_map(DEFAULT_ATTRIBUTES_MAP, enabled=True)
+            if evidence_capture
+            else DEFAULT_ATTRIBUTES_MAP
+        )
         self.restrictions = RestrictionIndex(self._model)
 
         # Create the controller
@@ -1029,6 +1043,8 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         rendering the availability change - plus surfacing equipment added while
         the connection was down.
         """
+        if self.evidence is not None:
+            self.evidence.connection_changed(connected)
         if not connected:
             self.async_invalidate_calibration()
             self.async_invalidate_advanced_settings()
@@ -1077,6 +1093,8 @@ class _CoordinatorModelController(ICModelController):
         At this point the library has drained the previous connection and reset
         field receipts. Preserve any fields already received on this connection.
         """
+        if (recorder := self._coordinator.evidence) is not None:
+            recorder.connection_started()
         for schedule in self._model.get_by_type(SCHED_TYPE):
             schedule.update(
                 {
@@ -1090,10 +1108,27 @@ class _CoordinatorModelController(ICModelController):
     def _apply_updates(
         self, changes_as_list: list[ObjectEntry]
     ) -> dict[str, dict[str, Any]]:
+        recorder = self._coordinator.evidence
+        before: dict[tuple[str, str], tuple[bool, Any]] = {}
+        if recorder is not None:
+            before = self._evidence_before(changes_as_list)
         updates = super()._apply_updates(changes_as_list)
-        observed: dict[str, dict[str, Any]] = {}
         # Keep the library's tolerance for malformed wire entries.
         raw_entries: list[Any] = changes_as_list
+        if recorder is not None:
+            objects: dict[str, tuple[str, str | None]] = {}
+            for entry in raw_entries:
+                if isinstance(entry, dict) and isinstance(
+                    objnam := entry.get("objnam"), str
+                ):
+                    if (obj := self._model[objnam]) is not None:
+                        objects[objnam] = (obj.objtype, obj.subtype)
+            try:
+                recorder.observe(raw_entries, objects, before)
+            except Exception:
+                # Diagnostics tooling must never break push updates.
+                _LOGGER.exception("Evidence capture failed to record an update")
+        observed: dict[str, dict[str, Any]] = {}
         for entry in raw_entries:
             if not isinstance(entry, dict):
                 continue
@@ -1115,6 +1150,27 @@ class _CoordinatorModelController(ICModelController):
             # is not required for freshness or to fence an in-flight older read.
             self._coordinator.async_set_updated_data(observed)
         return updates
+
+    def _evidence_before(
+        self, changes_as_list: list[ObjectEntry]
+    ) -> dict[tuple[str, str], tuple[bool, Any]]:
+        """Snapshot pre-update values so evidence can record before/after."""
+        before: dict[tuple[str, str], tuple[bool, Any]] = {}
+        raw_entries: list[Any] = changes_as_list
+        for entry in raw_entries:
+            if not isinstance(entry, dict):
+                continue
+            objnam, params = entry.get("objnam"), entry.get("params")
+            if not isinstance(objnam, str) or not isinstance(params, dict):
+                continue
+            obj = self._model[objnam]
+            if obj is None:
+                continue
+            keys = obj.attribute_keys
+            for attribute in params:
+                if isinstance(attribute, str):
+                    before[(objnam, attribute)] = (attribute in keys, obj[attribute])
+        return before
 
 
 class _CoordinatorConnectionHandler(ICConnectionHandler):
@@ -1145,6 +1201,8 @@ class _CoordinatorConnectionHandler(ICConnectionHandler):
     ) -> None:
         """Invalidate both settings lifecycles before debounced reconnect events."""
         if not self._stopped:
+            if (recorder := self._coordinator.evidence) is not None:
+                recorder.transport_lost()
             self._coordinator.async_invalidate_calibration()
             self._coordinator.async_invalidate_advanced_settings()
             if self._outage_started is None and self._coordinator._started:

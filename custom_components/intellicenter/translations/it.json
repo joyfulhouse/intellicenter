@@ -79,13 +79,15 @@
           "keepalive_interval": "Intervallo keepalive (secondi)",
           "reconnect_delay": "Ritardo iniziale di riconnessione (secondi)",
           "telemetry_enabled": "Aggiorna le letture di temperatura e salinità",
-          "telemetry_interval": "Intervallo di aggiornamento (secondi)"
+          "telemetry_interval": "Intervallo di aggiornamento (secondi)",
+          "evidence_capture": "Registra prove per la diagnostica (avanzato)"
         },
         "data_description": {
           "keepalive_interval": "Frequenza di invio delle query keepalive per mantenere la connessione. Intervallo: 30-300 secondi.",
           "reconnect_delay": "Ritardo iniziale prima di tentare la riconnessione dopo una perdita di connessione. Usa backoff esponenziale. Intervallo: 10-120 secondi.",
           "telemetry_enabled": "Se disattivato, le notifiche push restano attive ma le letture potrebbero non essere aggiornate.",
-          "telemetry_interval": "30–900 secondi. Ignorato se l’aggiornamento è disattivato."
+          "telemetry_interval": "30–900 secondi. Ignorato se l’aggiornamento è disattivato.",
+          "evidence_capture": "Disattivato per impostazione predefinita. Registra in memoria i rapporti con data e ora di programmi, coperture, riscaldatori, sensori, impostazioni e telemetria per il download della diagnostica e si iscrive al campo di sola lettura HTSRC della vasca. Non invia comandi. Vedi docs/evidence-capture.md."
         }
       }
     }

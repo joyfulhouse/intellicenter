@@ -6,16 +6,29 @@ Sensitive data like IP addresses are automatically redacted.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from pyintellicenter import MODE_ATTR, SYSTEM_TYPE, VER_ATTR
 
-from . import IntelliCenterConfigEntry
+from . import IntelliCenterConfigEntry, telemetry_options
+from .advanced_settings import (
+    CONFIGURATION_SETTINGS,
+    MANOVR_ATTR,
+    manual_priority_supported,
+)
+from .const import CONF_EVIDENCE_CAPTURE
 from .coordinator import IntelliCenterCoordinator
+from .evidence import EVIDENCE_CATEGORIES, sanitize_value
 from .restrictions import supports_restriction_context
+from .sensor_calibration import (
+    CALIBRATION_SUPPORT,
+    PANEL_UNITS,
+    calibration_control_status,
+)
 
 # Keys to redact from diagnostics output for privacy
 TO_REDACT = {
@@ -47,6 +60,139 @@ def _redact_credentials(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_redact_credentials(item) for item in value]
     return value
+
+
+def _cached_receipts(controller: Any) -> Callable[[str, str], Any] | None:
+    """Read each field receipt once per download, shared by every section."""
+    reader = getattr(controller, "field_receipt", None)
+    if not callable(reader):
+        return None
+    cache: dict[tuple[str, str], Any] = {}
+
+    def read(objnam: str, attribute: str) -> Any:
+        if (objnam, attribute) not in cache:
+            cache[(objnam, attribute)] = reader(objnam, attribute)
+        return cache[(objnam, attribute)]
+
+    return read
+
+
+def _evidence_capture(
+    entry: IntelliCenterConfigEntry,
+    coordinator: IntelliCenterCoordinator,
+    receipt_reader: Callable[[str, str], Any] | None,
+) -> dict[str, Any]:
+    """Return the per-issue evidence snapshot and, if enabled, its timeline.
+
+    Values are reported exactly as received (bounded in length), with each
+    field's local receipt. A missing field is listed under ``missing``; it is
+    not the same as a field the panel reported as empty or NULL.
+    """
+    snapshot: dict[str, dict[str, Any]] = {}
+    for category in EVIDENCE_CATEGORIES:
+        objects: dict[str, Any] = {}
+        for obj in coordinator.model:
+            watched = sorted(
+                attribute
+                for attribute in category.fields.get(obj.objtype, ())
+                if category.watches(obj.objtype, obj.subtype, attribute)
+            )
+            if not watched:
+                continue
+            present = obj.attribute_keys
+            fields: dict[str, Any] = {}
+            for attribute in watched:
+                if attribute not in present:
+                    continue
+                fields[attribute] = {
+                    "value": sanitize_value(obj[attribute]),
+                    "receipt": (
+                        receipt_reader(obj.objnam, attribute)
+                        if receipt_reader is not None
+                        else None
+                    ),
+                }
+            objects[obj.objnam] = {
+                "objtype": obj.objtype,
+                "subtype": obj.subtype,
+                "fields": fields,
+                "missing": [key for key in watched if key not in present],
+            }
+        snapshot[category.key] = objects
+
+    systems = coordinator.model.get_by_type(SYSTEM_TYPE)
+    system = systems[0] if len(systems) == 1 else None
+    panel_mode = system[MODE_ATTR] if system is not None else None
+    calibration: dict[str, Any] = {}
+    for objnam in snapshot.get("calibration", {}):
+        sensor = coordinator.model[objnam]
+        if sensor is None or sensor.objtype == SYSTEM_TYPE:
+            continue
+        status, key = calibration_control_status(coordinator, sensor)
+        limits = CALIBRATION_SUPPORT.get(key) if key is not None else None
+        calibration[objnam] = {
+            "control": status,
+            "profile_key": list(key) if key is not None else None,
+            "offset_unit": PANEL_UNITS.get(panel_mode)
+            if isinstance(panel_mode, str)
+            else None,
+            "verified_limits": (
+                {
+                    "minimum": limits.minimum,
+                    "maximum": limits.maximum,
+                    "step": limits.step,
+                    "evidence": limits.evidence,
+                }
+                if limits is not None
+                else None
+            ),
+        }
+
+    advanced: dict[str, Any] = {}
+    for obj in coordinator.model:
+        settings = {
+            setting.key: setting
+            for setting in CONFIGURATION_SETTINGS
+            if setting.object_type == obj.objtype
+        }
+        values: dict[str, Any] = {}
+        if MANOVR_ATTR in obj.attribute_keys:
+            raw = obj[MANOVR_ATTR]
+            values[MANOVR_ATTR] = {
+                "raw": sanitize_value(raw),
+                "recognized": manual_priority_supported(raw),
+            }
+        for setting_key, setting in settings.items():
+            if setting_key in obj.attribute_keys:
+                raw = obj[setting_key]
+                values[setting_key] = {
+                    "raw": sanitize_value(raw),
+                    "recognized": setting.state(raw) is not None,
+                }
+        if values:
+            advanced[obj.objnam] = values
+
+    enabled, interval = telemetry_options(entry)
+    # Read defensively: tests and older runtime objects may lack the attribute.
+    recorder = getattr(coordinator, "evidence", None)
+    return {
+        "enabled": recorder is not None,
+        "option_set": entry.options.get(CONF_EVIDENCE_CAPTURE) is True,
+        "issues": {category.key: category.issue for category in EVIDENCE_CATEGORIES},
+        "panel": {
+            "firmware": sanitize_value(system[VER_ATTR]) if system else None,
+            "unit_mode": sanitize_value(panel_mode),
+            "connected": coordinator.connected,
+        },
+        "telemetry_refresh": {
+            "enabled": enabled,
+            "interval_seconds": interval if enabled else None,
+        },
+        "snapshot": snapshot,
+        "calibration_controls": calibration,
+        "advanced_settings_readback": advanced,
+        "timeline": recorder.as_dict() if recorder is not None else None,
+    }
 
 
 async def async_get_config_entry_diagnostics(
@@ -134,9 +280,9 @@ async def async_get_config_entry_diagnostics(
             for obj in coordinator.model
             if supports_restriction_context(obj)
         }
-        receipt_reader = getattr(controller, "field_receipt", None)
+        receipt_reader = _cached_receipts(controller)
         receipt_objects: dict[str, dict[str, Any]] = {}
-        if callable(receipt_reader):
+        if receipt_reader is not None:
             for target in diagnostics_data["restriction_contexts"]:
                 for objnam, attributes in coordinator.restrictions.dependencies(
                     target
@@ -146,9 +292,18 @@ async def async_get_config_entry_diagnostics(
                         if attribute not in fields:
                             fields[attribute] = receipt_reader(objnam, attribute)
         diagnostics_data["restriction_field_receipts"] = {
-            "supported": callable(receipt_reader),
+            "supported": receipt_reader is not None,
             "objects": receipt_objects,
         }
+        try:
+            diagnostics_data["evidence_capture"] = _evidence_capture(
+                entry, coordinator, receipt_reader
+            )
+        except Exception:
+            # Keep the rest of the download usable if one section fails.
+            diagnostics_data["evidence_capture"] = {
+                "error": "Error collecting evidence capture"
+            }
 
     except Exception:
         # Exception messages may contain raw permission responses or credentials.

@@ -10,7 +10,7 @@ a single diagnostics download instead of hand-collected logs.
 | `telemetry` | [#214](https://github.com/joyfulhouse/intellicenter/issues/214) item 3 | Body `TEMP`/`LSTTMP`, sensor `PROBE`/`SOURCE` and IntelliChlor `SALT`: every receipt (changed or not), the first receipt after each reconnect, and the longest gap between receipts |
 | `covers_and_freeze` | [#187](https://github.com/joyfulhouse/intellicenter/issues/187) | Cover `STATUS` (enablement) separately from `POSIT`/`NORMAL` (position), and circuit `FREEZE` |
 | `advanced_settings` | [#186](https://github.com/joyfulhouse/intellicenter/issues/186) | `MANOVR`, `VALVE`, `HEATING`, `SASHP`, `SASHP2`, `TIMZON` and the clock `SOURCE`/`CLK24A`/`DLSTIM`, raw and whether the value is recognized |
-| `calibration` | [#185](https://github.com/joyfulhouse/intellicenter/issues/185) | Sensor `STATUS`/`PROBE`/`SOURCE`/`CALIB`, the panel unit and firmware, the exact profile key looked up, and why a calibration control is or is not offered |
+| `calibration` | [#185](https://github.com/joyfulhouse/intellicenter/issues/185) | Sensor `STATUS`/`CALIB` changes, the panel unit and firmware, the exact profile key looked up, and why a calibration control is or is not offered. The snapshot also shows `PROBE`/`SOURCE`; their changes are in `telemetry`, so frequent readings cannot push a `CALIB` change out of this section |
 | `heaters` | [#183](https://github.com/joyfulhouse/intellicenter/issues/183) | Body `STATUS`/`HTMODE`/`HEATER`/`MODE`/`HTSRC` and heater `BODY`/`COOL` with the heater subtype |
 
 ## What it does not do
@@ -58,8 +58,12 @@ the app.
 - `timeline` (only while the option is on):
   - `changes`: per section, each change with `at` (UTC), `seconds_since_capture_start`,
     `connection` (increments on every reconnect), `before`, `before_present` and
-    `after`. `before_present: false` means the field had not been reported
-    before, which is different from an empty or `NULL` value. Each section keeps
+    `after`. `before` is the value the panel last reported during this capture.
+    The integration clears some fields itself on reconnect, such as schedule
+    flags, and those local resets are not recorded. A reconnect that re-reports
+    the same value is therefore not a change. `before_present: false` means the
+    field had not been reported before, which is different from an empty or
+    `NULL` value. Each section keeps
     its newest 200 changes, and `changes_dropped` counts older ones that were
     discarded.
   - `connection_events`: `snapshot_started` (a new connection is being read),
@@ -83,3 +87,9 @@ The Pentair app requests this field (static app analysis in #189), and one
 panel has returned it ([pyintellicenter #15](https://github.com/joyfulhouse/pyintellicenter/issues/15#issuecomment-3779171689)).
 Its meaning is not established, so no entity reads it; it appears only in this
 section. With the option off, the subscription is unchanged.
+
+What a panel returns for `HTSRC` on firmware that does not support it is not
+verified. IntelliCenter commonly echoes the key name (`"HTSRC"`) as the value
+of an unsupported field, so treat an echoed key name as "unsupported", not as
+a source ID. If a firmware rejects or mishandles the request, turn the option
+off and report it.

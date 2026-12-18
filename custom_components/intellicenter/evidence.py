@@ -88,14 +88,31 @@ class EvidenceCategory:
     issue: str
     fields: Mapping[str, frozenset[str]]
     subtypes: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    # Shown in the snapshot for context, but kept out of this category's
+    # timeline so frequent readings cannot evict the changes it exists for.
+    context: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
-    def watches(self, objtype: str, subtype: str | None, attribute: str) -> bool:
-        """Return whether this category records the given field."""
-        attributes = self.fields.get(objtype)
-        if attributes is None or attribute not in attributes:
-            return False
+    def _allowed(self, objtype: str, subtype: str | None) -> bool:
         allowed = self.subtypes.get(objtype)
         return allowed is None or subtype in allowed
+
+    def watches(self, objtype: str, subtype: str | None, attribute: str) -> bool:
+        """Return whether this category's timeline records the given field."""
+        attributes = self.fields.get(objtype)
+        return (
+            attributes is not None
+            and attribute in attributes
+            and self._allowed(objtype, subtype)
+        )
+
+    def snapshot_fields(self, objtype: str, subtype: str | None) -> list[str]:
+        """Return the fields this category shows in the snapshot, sorted."""
+        if not self._allowed(objtype, subtype):
+            return []
+        return sorted(
+            self.fields.get(objtype, frozenset())
+            | self.context.get(objtype, frozenset())
+        )
 
 
 # SNAME is deliberately excluded everywhere: names are user-chosen text.
@@ -154,9 +171,11 @@ EVIDENCE_CATEGORIES: tuple[EvidenceCategory, ...] = (
         "calibration",
         "#185",
         {
-            SENSE_TYPE: frozenset({STATUS_ATTR, PROBE_ATTR, SOURCE_ATTR, CALIB_ATTR}),
+            SENSE_TYPE: frozenset({STATUS_ATTR, CALIB_ATTR}),
             SYSTEM_TYPE: frozenset({MODE_ATTR, VER_ATTR}),
         },
+        # PROBE/SOURCE changes are already in the telemetry timeline.
+        context={SENSE_TYPE: frozenset({PROBE_ATTR, SOURCE_ATTR})},
     ),
     EvidenceCategory(
         "heaters",
@@ -212,8 +231,11 @@ class EvidenceRecorder:
     """Record timestamped panel reports for the watched fields.
 
     ``observe`` is fed the raw entries the controller ingests (NotifyList,
-    subscription replies and telemetry readback), together with the values the
-    model held before the entries were applied. An identical re-report counts
+    subscription replies and telemetry readback). "Before" is the value the
+    panel last reported for that field during this capture, kept here rather
+    than read from the model: the integration clears some model fields itself
+    on reconnect (schedule flags, advanced settings, calibration), and those
+    local invalidations are not panel reports. An identical re-report counts
     as a receipt but not a change, which is what telemetry recovery needs.
     """
 
@@ -239,6 +261,8 @@ class EvidenceRecorder:
             maxlen=MAX_CONNECTION_EVENTS
         )
         self._telemetry: dict[tuple[str, str], _FieldStats] = {}
+        # Last reported value per watched field; bounded by the model's fields.
+        self._reported: dict[tuple[str, str], Any] = {}
 
     def _stamp(self) -> dict[str, Any]:
         now = self._monotonic()
@@ -268,14 +292,12 @@ class EvidenceRecorder:
         self,
         entries: Iterable[Any],
         objects: Mapping[str, tuple[str, str | None]],
-        before: Mapping[tuple[str, str], tuple[bool, Any]],
     ) -> None:
         """Record watched fields from raw entries already applied to the model.
 
         Args:
             entries: The raw objectList entries (malformed ones are skipped).
             objects: objnam -> (objtype, subtype) for objects in the model.
-            before: (objnam, attribute) -> (was_present, value) before applying.
         """
         stamp: dict[str, Any] | None = None
         now = self._monotonic()
@@ -299,10 +321,13 @@ class EvidenceRecorder:
                 ]
                 if not categories:
                     continue
-                was_present, old = before.get((objnam, attribute), (False, None))
+                field_key = (objnam, attribute)
+                was_present = field_key in self._reported
+                old = self._reported.get(field_key)
                 changed = (
                     not was_present or old != value or type(old) is not type(value)
                 )
+                self._reported[field_key] = value
                 if TELEMETRY_CATEGORY in categories:
                     self._record_receipt(objnam, attribute, now, changed=changed)
                 if not changed:

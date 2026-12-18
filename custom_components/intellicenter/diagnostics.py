@@ -92,11 +92,7 @@ def _evidence_capture(
     for category in EVIDENCE_CATEGORIES:
         objects: dict[str, Any] = {}
         for obj in coordinator.model:
-            watched = sorted(
-                attribute
-                for attribute in category.fields.get(obj.objtype, ())
-                if category.watches(obj.objtype, obj.subtype, attribute)
-            )
+            watched = category.snapshot_fields(obj.objtype, obj.subtype)
             if not watched:
                 continue
             present = obj.attribute_keys

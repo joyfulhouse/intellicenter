@@ -24,6 +24,7 @@ from custom_components.intellicenter.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.intellicenter.evidence import (
+    EVIDENCE_CATEGORIES,
     MAX_EVENTS_PER_CATEGORY,
     MAX_VALUE_LENGTH,
     EvidenceRecorder,
@@ -156,13 +157,11 @@ async def test_recorder_records_schedule_before_and_after() -> None:
     recorder.observe(
         [{"objnam": "SCH00", "params": {"STATUS": "ON", "SNAME": "Owner"}}],
         objects,
-        {},
     )
     clock.now += 12.5
     recorder.observe(
         [{"objnam": "SCH00", "params": {"STATUS": "OFF"}}],
         objects,
-        {("SCH00", "STATUS"): (True, "ON")},
     )
     events = recorder.events("schedules")
     assert [(e["before"], e["before_present"], e["after"]) for e in events] == [
@@ -182,11 +181,10 @@ async def test_recorder_unchanged_values_are_receipts_not_changes() -> None:
     recorder.connection_started()
     objects = {"C1": ("CHEM", "ICHLOR"), "C2": ("CHEM", "ICHEM")}
     clock.now += 2
-    recorder.observe(
-        [{"objnam": "C1", "params": {"SALT": "3200"}}],
-        objects,
-        {("C1", "SALT"): (True, "3200")},
-    )
+    recorder.observe([{"objnam": "C1", "params": {"SALT": "3200"}}], objects)
+    first_change = recorder.as_dict()["telemetry_receipts"]["C1"]["SALT"][
+        "last_changed_at"
+    ]
     clock.now += 60
     recorder.observe(
         [
@@ -195,16 +193,21 @@ async def test_recorder_unchanged_values_are_receipts_not_changes() -> None:
             {"objnam": "C2", "params": {"SALT": "1"}},
         ],
         objects,
-        {("C1", "SALT"): (True, "3200")},
     )
-    assert recorder.events("telemetry") == []
+    # Only the first report is a change; the identical re-report is a receipt.
+    assert [
+        (e["before_present"], e["after"]) for e in recorder.events("telemetry")
+    ] == [(False, "3200")]
     receipts = recorder.as_dict()["telemetry_receipts"]
     assert set(receipts) == {"C1"}
+    telemetry = next(c for c in EVIDENCE_CATEGORIES if c.key == "telemetry")
+    assert telemetry.snapshot_fields("CHEM", "ICHEM") == []
+    assert telemetry.snapshot_fields("CHEM", "ICHLOR") == ["SALT"]
     salt = receipts["C1"]["SALT"]
     assert salt["receipts"] == 2
     assert salt["first_receipt_seconds_after_snapshot_start"] == 2
     assert salt["max_receipt_gap_seconds"] == 60
-    assert salt["last_changed_at"] is None
+    assert salt["last_changed_at"] == first_change
     # A new connection starts a fresh epoch for recovery timing.
     recorder.connection_changed(False)
     clock.now += 30
@@ -213,13 +216,13 @@ async def test_recorder_unchanged_values_are_receipts_not_changes() -> None:
     recorder.observe(
         [{"objnam": "C1", "params": {"SALT": "3100"}}],
         objects,
-        {("C1", "SALT"): (True, "3200")},
     )
     salt = recorder.as_dict()["telemetry_receipts"]["C1"]["SALT"]
     assert salt["receipts"] == 1
     assert salt["first_receipt_seconds_after_snapshot_start"] == 5
     assert salt["max_receipt_gap_seconds"] is None
-    assert salt["last_changed_at"] is not None
+    assert salt["last_changed_at"] != first_change
+    assert recorder.events("telemetry")[-1]["before"] == "3200"
     events = recorder.as_dict()["connection_events"]
     assert [event["event"] for event in events] == [
         "snapshot_started",
@@ -232,11 +235,9 @@ async def test_recorder_categories_are_bounded_independently() -> None:
     """Frequent temperatures cannot evict a schedule change."""
     recorder, _clock = recorder_with_clock()
     objects = {"S1": ("SENSE", "POOL"), "SCH00": ("SCHED", None)}
-    recorder.observe([{"objnam": "SCH00", "params": {"STATUS": "OFF"}}], objects, {})
+    recorder.observe([{"objnam": "SCH00", "params": {"STATUS": "OFF"}}], objects)
     for value in range(MAX_EVENTS_PER_CATEGORY + 5):
-        recorder.observe(
-            [{"objnam": "S1", "params": {"PROBE": str(value)}}], objects, {}
-        )
+        recorder.observe([{"objnam": "S1", "params": {"PROBE": str(value)}}], objects)
     timeline = recorder.as_dict()
     assert len(timeline["changes"]["telemetry"]) == MAX_EVENTS_PER_CATEGORY
     assert timeline["changes_dropped"]["telemetry"] == 5
@@ -256,7 +257,6 @@ async def test_recorder_skips_malformed_and_unknown_entries() -> None:
             {"objnam": "SCH00", "params": {7: "x", "STATUS": {"nested": 1}}},
         ],
         {"SCH00": ("SCHED", None)},
-        {},
     )
     events = recorder.events("schedules")
     assert len(events) == 1
@@ -398,6 +398,13 @@ async def test_capture_enabled_end_to_end(hass: HomeAssistant) -> None:
         assert heaters["B1"]["fields"]["HEATER"]["value"] == "00000"
         assert heaters["H1"]["subtype"] == "HCOMBO"
         assert heaters["H1"]["fields"]["COOL"]["value"] == "OFF"
+        # PROBE/SOURCE are snapshot context for calibration, not its timeline.
+        assert set(evidence["snapshot"]["calibration"]["S1"]["fields"]) == {
+            "STATUS",
+            "PROBE",
+            "SOURCE",
+            "CALIB",
+        }
         assert evidence["calibration_controls"]["S1"] == {
             "control": "no_verified_profile",
             "profile_key": ["3.014", "POOL", "ENGLISH"],
@@ -420,6 +427,15 @@ async def test_capture_enabled_end_to_end(hass: HomeAssistant) -> None:
             "transport_lost",
             "snapshot_started",
             "connected",
+        ]
+        # Before/after compares with the panel's last report, not with values
+        # the integration invalidated locally for the reconnect (#218 review).
+        schedule = [
+            (event["attribute"], event["before"], event["after"], event["connection"])
+            for event in timeline["changes"]["schedules"]
+        ]
+        assert [entry for entry in schedule if entry[3] == 2] == [
+            ("STATUS", "OFF", "ON", 2)
         ]
         salt = timeline["telemetry_receipts"]["C1"]["SALT"]
         assert salt["current_connection"] is True
@@ -537,3 +553,37 @@ async def test_calibration_control_status_reasons(
             "eligible": ("eligible", key),
         }[expected]
     )
+
+
+async def test_probe_churn_cannot_evict_calibration_changes() -> None:
+    """PROBE/SOURCE are snapshot context for #185, not calibration timeline."""
+    recorder, _clock = recorder_with_clock()
+    objects = {"S1": ("SENSE", "POOL")}
+    recorder.observe([{"objnam": "S1", "params": {"CALIB": "1"}}], objects)
+    for value in range(MAX_EVENTS_PER_CATEGORY + 5):
+        recorder.observe(
+            [{"objnam": "S1", "params": {"PROBE": str(value), "SOURCE": str(value)}}],
+            objects,
+        )
+    calibration = recorder.events("calibration")
+    assert [(e["attribute"], e["after"]) for e in calibration] == [("CALIB", "1")]
+    assert len(recorder.events("telemetry")) == MAX_EVENTS_PER_CATEGORY
+
+
+async def test_capture_preprocessing_failure_never_blocks_updates(
+    hass: HomeAssistant,
+) -> None:
+    """Any capture failure, not only observe(), leaves the update applied."""
+    requests: list[list[dict]] = []
+    first = transport(FIELDS, requests)
+    entry, coordinator, patcher = await _start(hass, capture=True, connections=[first])
+    try:
+        with patch(
+            "custom_components.intellicenter.coordinator._evidence_objects",
+            side_effect=RuntimeError("boom"),
+        ):
+            notify(first, "SCH00", {"STATUS": "OFF"})
+        assert coordinator.model["SCH00"]["STATUS"] == "OFF"
+    finally:
+        await coordinator.async_stop()
+        patcher.stop()

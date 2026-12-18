@@ -1065,6 +1065,18 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         self.async_update_listeners()
 
 
+def _evidence_objects(
+    model: PoolModel, entries: list[Any]
+) -> dict[str, tuple[str, str | None]]:
+    """Return (objtype, subtype) for the model objects named in raw entries."""
+    objects: dict[str, tuple[str, str | None]] = {}
+    for entry in entries:
+        if isinstance(entry, dict) and isinstance(objnam := entry.get("objnam"), str):
+            if (obj := model[objnam]) is not None:
+                objects[objnam] = (obj.objtype, obj.subtype)
+    return objects
+
+
 class _CoordinatorModelController(ICModelController):
     """Track connection-scoped schedule and calibration observations."""
 
@@ -1108,23 +1120,14 @@ class _CoordinatorModelController(ICModelController):
     def _apply_updates(
         self, changes_as_list: list[ObjectEntry]
     ) -> dict[str, dict[str, Any]]:
-        recorder = self._coordinator.evidence
-        before: dict[tuple[str, str], tuple[bool, Any]] = {}
-        if recorder is not None:
-            before = self._evidence_before(changes_as_list)
         updates = super()._apply_updates(changes_as_list)
         # Keep the library's tolerance for malformed wire entries.
         raw_entries: list[Any] = changes_as_list
-        if recorder is not None:
-            objects: dict[str, tuple[str, str | None]] = {}
-            for entry in raw_entries:
-                if isinstance(entry, dict) and isinstance(
-                    objnam := entry.get("objnam"), str
-                ):
-                    if (obj := self._model[objnam]) is not None:
-                        objects[objnam] = (obj.objtype, obj.subtype)
+        if (recorder := self._coordinator.evidence) is not None:
             try:
-                recorder.observe(raw_entries, objects, before)
+                recorder.observe(
+                    raw_entries, _evidence_objects(self._model, raw_entries)
+                )
             except Exception:
                 # Diagnostics tooling must never break push updates.
                 _LOGGER.exception("Evidence capture failed to record an update")
@@ -1150,27 +1153,6 @@ class _CoordinatorModelController(ICModelController):
             # is not required for freshness or to fence an in-flight older read.
             self._coordinator.async_set_updated_data(observed)
         return updates
-
-    def _evidence_before(
-        self, changes_as_list: list[ObjectEntry]
-    ) -> dict[tuple[str, str], tuple[bool, Any]]:
-        """Snapshot pre-update values so evidence can record before/after."""
-        before: dict[tuple[str, str], tuple[bool, Any]] = {}
-        raw_entries: list[Any] = changes_as_list
-        for entry in raw_entries:
-            if not isinstance(entry, dict):
-                continue
-            objnam, params = entry.get("objnam"), entry.get("params")
-            if not isinstance(objnam, str) or not isinstance(params, dict):
-                continue
-            obj = self._model[objnam]
-            if obj is None:
-                continue
-            keys = obj.attribute_keys
-            for attribute in params:
-                if isinstance(attribute, str):
-                    before[(objnam, attribute)] = (attribute in keys, obj[attribute])
-        return before
 
 
 class _CoordinatorConnectionHandler(ICConnectionHandler):

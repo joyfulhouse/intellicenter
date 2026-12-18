@@ -286,8 +286,6 @@ class ManualPrioritySwitch(PoolEntity, SwitchEntity):
         """Name why a write would be refused, or None when it may be sent."""
         if not self.coordinator.connected:
             return "panel_not_connected"
-        if not super().available:
-            return "command_failed"
         recognized = [
             obj
             for obj in self.coordinator.model

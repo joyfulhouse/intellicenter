@@ -144,8 +144,13 @@ async def test_malformed_or_out_of_range_readback_is_unknown(
     assert not number.available
     with pytest.raises(HomeAssistantError) as exc:
         await number.async_set_native_value(1)
-    # The refusal names the gate: no valid stored CALIB has been read back.
-    assert exc.value.translation_key == "calibration_readback_pending"
+    # The refusal names the gate: an absent CALIB is pending; a reported but
+    # malformed or out-of-range CALIB is invalid.
+    assert exc.value.translation_key == (
+        "calibration_readback_pending"
+        if raw is None
+        else "calibration_readback_invalid"
+    )
     mock_coordinator.controller.request_changes.assert_not_called()
 
 

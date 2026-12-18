@@ -196,6 +196,9 @@
     },
     "calibration_readback_pending": {
       "message": "Il pannello non ha segnalato una calibrazione memorizzata valida (CALIB) per questo sensore dalla connessione, quindi non è stato inviato nulla. Attendi la lettura e riprova."
+    },
+    "calibration_readback_invalid": {
+      "message": "Il pannello segnala per questo sensore una calibrazione memorizzata (CALIB) non valida o fuori dai limiti verificati, quindi non è stato inviato nulla. Controlla la calibrazione del sensore sul pannello."
     }
   }
 }

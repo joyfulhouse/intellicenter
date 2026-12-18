@@ -196,6 +196,9 @@
     },
     "calibration_readback_pending": {
       "message": "連線後面板尚未回報此感測器有效的已儲存校正值（CALIB），因此未傳送任何內容。請等待讀數出現後重試。"
+    },
+    "calibration_readback_invalid": {
+      "message": "面板回報的此感測器已儲存校正值（CALIB）格式錯誤或超出已驗證範圍，因此未傳送任何內容。請在面板上檢查感測器校正。"
     }
   }
 }

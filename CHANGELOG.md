@@ -21,8 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Refused manual operation priority and calibration writes now say why they
   were refused (not connected, unrecognized or ambiguous MANOVR readback,
-  unverified calibration profile, unhealthy sensor, or no stored CALIB
-  readback). Previously these reported a generic command failure or
+  unverified calibration profile, unhealthy sensor, missing stored CALIB
+  readback, or a malformed or out-of-range stored CALIB). Previously these reported a generic command failure or
   "unavailable", although nothing had been sent (#185, #186).
 
 ### Fixed

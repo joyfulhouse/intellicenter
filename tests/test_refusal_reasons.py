@@ -131,11 +131,10 @@ async def test_manual_priority_refusal_names_reason(
         mock_coordinator.model.add_object(
             "OTHER", {"OBJTYP": SYSTIM_TYPE, MANOVR_ATTR: "ON"}
         )
-    with patch.object(
-        type(switch), "available", new_callable=PropertyMock, return_value=False
-    ):
-        with pytest.raises(HomeAssistantError) as error:
-            await switch.async_turn_on()
+    # The real availability gate refuses; nothing is patched around it.
+    assert not switch.available
+    with pytest.raises(HomeAssistantError) as error:
+        await switch.async_turn_on()
     assert error.value.translation_key == expected
     mock_coordinator.controller.request_changes.assert_not_called()
 
@@ -177,7 +176,9 @@ def calibration_number(mock_coordinator: MagicMock):
         ("disconnect", "panel_not_connected"),
         ("firmware", "calibration_profile_unverified"),
         ("unhealthy", "calibration_sensor_not_healthy"),
-        ("malformed", "calibration_readback_pending"),
+        ("malformed", "calibration_readback_invalid"),
+        ("out_of_range", "calibration_readback_invalid"),
+        ("stale", "calibration_readback_pending"),
         ("removed", "calibration_unavailable"),
     ],
 )
@@ -194,6 +195,11 @@ async def test_calibration_refusal_names_reason(
         sensor.update({"STATUS": "FAULT"})
     elif change == "malformed":
         sensor.update({"CALIB": "bad"})
+    elif change == "out_of_range":
+        sensor.update({"CALIB": "7"})
+    elif change == "stale":
+        # Not yet re-read on this connection (valid value, unconfirmed freshness).
+        coordinator.calibration_is_fresh.return_value = False
     else:
         coordinator.model.remove_object(sensor.objnam)
     with pytest.raises(HomeAssistantError) as exc:

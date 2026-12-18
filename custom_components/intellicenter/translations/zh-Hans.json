@@ -196,6 +196,9 @@
     },
     "calibration_readback_pending": {
       "message": "连接后面板尚未报告此传感器有效的已存储校准值（CALIB），因此未发送任何内容。请等待读数出现后重试。"
+    },
+    "calibration_readback_invalid": {
+      "message": "面板报告的此传感器已存储校准值（CALIB）格式错误或超出已验证范围，因此未发送任何内容。请在面板上检查传感器校准。"
     }
   }
 }

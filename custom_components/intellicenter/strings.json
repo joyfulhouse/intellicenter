@@ -202,6 +202,9 @@
     },
     "calibration_readback_pending": {
       "message": "The panel has not reported a valid stored calibration (CALIB) for this sensor since it connected, so nothing was sent. Wait for the reading to appear and try again."
+    },
+    "calibration_readback_invalid": {
+      "message": "The panel reports a stored calibration (CALIB) for this sensor that is malformed or outside the verified limits, so nothing was sent. Check the sensor calibration on the panel."
     }
   }
 }

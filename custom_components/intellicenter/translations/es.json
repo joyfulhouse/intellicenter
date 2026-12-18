@@ -196,6 +196,9 @@
     },
     "calibration_readback_pending": {
       "message": "El panel no ha informado una calibración almacenada válida (CALIB) para este sensor desde que se conectó, así que no se envió nada. Espere a que aparezca la lectura e inténtelo de nuevo."
+    },
+    "calibration_readback_invalid": {
+      "message": "El panel informa una calibración almacenada (CALIB) para este sensor que está mal formada o fuera de los límites verificados, así que no se envió nada. Revise la calibración del sensor en el panel."
     }
   }
 }

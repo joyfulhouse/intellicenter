@@ -196,6 +196,9 @@
     },
     "calibration_readback_pending": {
       "message": "Le panneau n'a signalé aucun étalonnage enregistré valide (CALIB) pour ce capteur depuis la connexion, rien n'a donc été envoyé. Attendez que la valeur apparaisse et réessayez."
+    },
+    "calibration_readback_invalid": {
+      "message": "Le panneau signale pour ce capteur un étalonnage enregistré (CALIB) mal formé ou hors des limites vérifiées, rien n'a donc été envoyé. Vérifiez l'étalonnage du capteur sur le panneau."
     }
   }
 }

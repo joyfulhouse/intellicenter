@@ -196,6 +196,9 @@
     },
     "calibration_readback_pending": {
       "message": "Das Panel hat seit dem Verbinden keine gültige gespeicherte Kalibrierung (CALIB) für diesen Sensor gemeldet, daher wurde nichts gesendet. Warten Sie auf den Wert und versuchen Sie es erneut."
+    },
+    "calibration_readback_invalid": {
+      "message": "Das Panel meldet für diesen Sensor eine gespeicherte Kalibrierung (CALIB), die fehlerhaft ist oder außerhalb der verifizierten Grenzen liegt, daher wurde nichts gesendet. Prüfen Sie die Sensorkalibrierung am Panel."
     }
   }
 }

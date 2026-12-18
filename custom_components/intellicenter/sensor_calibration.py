@@ -349,6 +349,12 @@ class SensorCalibrationNumber(PoolEntity, NumberEntity):
             if not _connected_sensor(self.coordinator, sensor):
                 return self._error("calibration_sensor_not_healthy")
             if self.native_value is None:
+                raw = sensor[CALIB_ATTR]
+                value = parse_calibration_integer(raw)
+                if raw is not None and (
+                    value is None or not CALIBRATION_SUPPORT[key].accepts(value)
+                ):
+                    return self._error("calibration_readback_invalid")
                 return self._error("calibration_readback_pending")
         return self._error("calibration_unavailable")
 

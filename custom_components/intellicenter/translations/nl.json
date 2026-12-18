@@ -196,6 +196,9 @@
     },
     "calibration_readback_pending": {
       "message": "Het paneel heeft sinds het verbinden geen geldige opgeslagen kalibratie (CALIB) voor deze sensor gemeld, dus er is niets verzonden. Wacht tot de waarde verschijnt en probeer het opnieuw."
+    },
+    "calibration_readback_invalid": {
+      "message": "Het paneel meldt voor deze sensor een opgeslagen kalibratie (CALIB) die ongeldig is of buiten de geverifieerde grenzen valt, dus er is niets verzonden. Controleer de sensorkalibratie op het paneel."
     }
   }
 }

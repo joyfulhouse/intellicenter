@@ -196,6 +196,9 @@
     },
     "calibration_readback_pending": {
       "message": "연결 이후 패널이 이 센서의 유효한 저장 보정값(CALIB)을 보고하지 않아 아무것도 보내지 않았습니다. 값이 나타난 후 다시 시도하세요."
+    },
+    "calibration_readback_invalid": {
+      "message": "패널이 보고한 이 센서의 저장 보정값(CALIB)이 잘못되었거나 검증된 범위를 벗어나 아무것도 보내지 않았습니다. 패널에서 센서 보정을 확인하세요."
     }
   }
 }

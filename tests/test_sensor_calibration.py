@@ -144,7 +144,8 @@ async def test_malformed_or_out_of_range_readback_is_unknown(
     assert not number.available
     with pytest.raises(HomeAssistantError) as exc:
         await number.async_set_native_value(1)
-    assert exc.value.translation_key == "calibration_unavailable"
+    # The refusal names the gate: no valid stored CALIB has been read back.
+    assert exc.value.translation_key == "calibration_readback_pending"
     mock_coordinator.controller.request_changes.assert_not_called()
 
 
@@ -725,7 +726,7 @@ async def test_disconnect_omitted_calib_stays_unknown_until_explicit_readback(
             assert not number.available
             with pytest.raises(HomeAssistantError) as exc:
                 await number.async_set_native_value(2)
-            assert exc.value.translation_key == "calibration_unavailable"
+            assert exc.value.translation_key == "calibration_readback_pending"
             coordinator.controller.request_changes.assert_not_called()
             # Even an unchanged explicit readback (no numeric diff) is fresh.
             assert (

@@ -178,6 +178,24 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter에 연결되어 있지 않아 아무것도 보내지 않았습니다. 연결이 복구된 후 다시 시도하세요."
+    },
+    "manual_priority_unconfirmed": {
+      "message": "연결 이후 패널이 이 개체의 수동 운전 우선순위 값(MANOVR ON 또는 OFF)을 보고하지 않아 아무것도 보내지 않았습니다. 보고를 기다린 후 다시 시도하세요."
+    },
+    "manual_priority_ambiguous": {
+      "message": "둘 이상의 IntelliCenter 개체가 수동 운전 우선순위를 보고하거나 이제 다른 개체가 보고하고 있어 아무것도 보내지 않았습니다. 패널 구성을 확인하고 통합을 다시 로드하세요."
+    },
+    "calibration_profile_unverified": {
+      "message": "펌웨어 {firmware}, 센서 유형 {subtype}, 패널 단위 {mode}에 대한 보정이 장치에서 검증되지 않아 아무것도 보내지 않았습니다."
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "센서가 정상 상태와 측정값을 보고하지 않아 아무것도 보내지 않았습니다. 센서 배선과 패널 상태를 확인하세요."
+    },
+    "calibration_readback_pending": {
+      "message": "연결 이후 패널이 이 센서의 유효한 저장 보정값(CALIB)을 보고하지 않아 아무것도 보내지 않았습니다. 값이 나타난 후 다시 시도하세요."
     }
   }
 }

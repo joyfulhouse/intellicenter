@@ -178,6 +178,24 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter n'est pas connecté, rien n'a donc été envoyé. Attendez le retour de la connexion et réessayez."
+    },
+    "manual_priority_unconfirmed": {
+      "message": "Le panneau n'a signalé aucune valeur reconnue de priorité de fonctionnement manuel (MANOVR ON ou OFF) pour cet objet depuis la connexion, rien n'a donc été envoyé. Attendez qu'il la signale et réessayez."
+    },
+    "manual_priority_ambiguous": {
+      "message": "Plusieurs objets IntelliCenter signalent la priorité de fonctionnement manuel, ou elle est désormais signalée par un autre objet, rien n'a donc été envoyé. Vérifiez la configuration du panneau et rechargez l'intégration."
+    },
+    "calibration_profile_unverified": {
+      "message": "L'étalonnage n'est pas vérifié sur appareil pour le micrologiciel {firmware}, le type de capteur {subtype} et les unités du panneau {mode}, rien n'a donc été envoyé."
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "Le capteur ne signale pas un état et une mesure valides, rien n'a donc été envoyé. Vérifiez le câblage du capteur et l'état du panneau."
+    },
+    "calibration_readback_pending": {
+      "message": "Le panneau n'a signalé aucun étalonnage enregistré valide (CALIB) pour ce capteur depuis la connexion, rien n'a donc été envoyé. Attendez que la valeur apparaisse et réessayez."
     }
   }
 }

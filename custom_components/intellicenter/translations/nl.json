@@ -178,6 +178,24 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter is niet verbonden, dus er is niets verzonden. Wacht tot de verbinding terug is en probeer het opnieuw."
+    },
+    "manual_priority_unconfirmed": {
+      "message": "Het paneel heeft sinds het verbinden geen herkende waarde voor de handmatige bedieningsprioriteit (MANOVR ON of OFF) voor dit object gemeld, dus er is niets verzonden. Wacht op de melding en probeer het opnieuw."
+    },
+    "manual_priority_ambiguous": {
+      "message": "Meer dan één IntelliCenter-object meldt de handmatige bedieningsprioriteit, of een ander object meldt deze nu, dus er is niets verzonden. Controleer de paneelconfiguratie en herlaad de integratie."
+    },
+    "calibration_profile_unverified": {
+      "message": "Kalibratie is niet op een apparaat geverifieerd voor firmware {firmware}, sensortype {subtype} en paneeleenheden {mode}, dus er is niets verzonden."
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "De sensor meldt geen gezonde status en meetwaarde, dus er is niets verzonden. Controleer de bedrading van de sensor en de paneelstatus."
+    },
+    "calibration_readback_pending": {
+      "message": "Het paneel heeft sinds het verbinden geen geldige opgeslagen kalibratie (CALIB) voor deze sensor gemeld, dus er is niets verzonden. Wacht tot de waarde verschijnt en probeer het opnieuw."
     }
   }
 }

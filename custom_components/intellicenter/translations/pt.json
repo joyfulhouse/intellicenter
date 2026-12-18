@@ -79,13 +79,15 @@
           "keepalive_interval": "Intervalo de keepalive (segundos)",
           "reconnect_delay": "Atraso inicial de reconexão (segundos)",
           "telemetry_enabled": "Atualizar leituras de temperatura e salinidade",
-          "telemetry_interval": "Intervalo de atualização (segundos)"
+          "telemetry_interval": "Intervalo de atualização (segundos)",
+          "evidence_capture": "Registrar evidências para diagnósticos (avançado)"
         },
         "data_description": {
           "keepalive_interval": "Com que frequência enviar consultas keepalive para manter a conexão. Intervalo: 30-300 segundos.",
           "reconnect_delay": "Atraso inicial antes de tentar reconectar após uma perda de conexão. Usa backoff exponencial. Intervalo: 10-120 segundos.",
           "telemetry_enabled": "Quando desativado, as notificações continuam, mas as leituras podem ficar desatualizadas.",
-          "telemetry_interval": "30–900 segundos. Ignorado quando a atualização está desativada."
+          "telemetry_interval": "30–900 segundos. Ignorado quando a atualização está desativada.",
+          "evidence_capture": "Desativado por padrão. Registra na memória relatórios com data e hora de programações, coberturas, aquecedores, sensores, configurações e telemetria para o download de diagnósticos e assina o campo somente leitura HTSRC do corpo de água. Não envia comandos. Consulte docs/evidence-capture.md."
         }
       }
     }

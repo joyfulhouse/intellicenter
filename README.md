@@ -129,6 +129,10 @@ After setup, configure connection settings:
      updates active but may allow readings to freeze.
    - **Refresh interval** (30-900s, default 60): Time between periodic reads while
      enabled. Longer intervals reduce requests but can delay recovery.
+   - **Record evidence for diagnostics (advanced)** (off by default): Records
+     timestamped panel reports in memory for the diagnostics download, so you can
+     attach the exact evidence an open issue asks for. It sends no commands. See
+     [Evidence capture](docs/evidence-capture.md).
 
 ## Supported Equipment
 

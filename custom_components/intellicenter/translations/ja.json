@@ -178,6 +178,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter に接続されていないため、何も送信していません。接続が回復してから再試行してください。"
+    },
+    "manual_priority_unconfirmed": {
+      "message": "接続後、このオブジェクトの手動運転優先度 (MANOVR の ON または OFF) の有効な値がパネルから報告されていないため、何も送信していません。報告を待ってから再試行してください。"
+    },
+    "manual_priority_ambiguous": {
+      "message": "複数の IntelliCenter オブジェクトが手動運転優先度を報告しているか、別のオブジェクトが報告するようになったため、何も送信していません。パネル設定を確認し、統合を再読み込みしてください。"
+    },
+    "calibration_profile_unverified": {
+      "message": "ファームウェア {firmware}、センサー種別 {subtype}、パネル単位 {mode} での校正は実機で検証されていないため、何も送信していません。"
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "センサーが正常な状態と測定値を報告していないため、何も送信していません。センサーの配線とパネルの状態を確認してください。"
+    },
+    "calibration_readback_pending": {
+      "message": "接続後、このセンサーの有効な保存済み校正値 (CALIB) がパネルから報告されていないため、何も送信していません。値が表示されてから再試行してください。"
+    },
+    "calibration_readback_invalid": {
+      "message": "パネルが報告するこのセンサーの保存済み校正値 (CALIB) が不正、または検証済みの範囲外のため、何も送信していません。パネルでセンサーの校正を確認してください。"
     }
   }
 }

@@ -178,6 +178,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter no está conectado, así que no se envió nada. Espere a que vuelva la conexión e inténtelo de nuevo."
+    },
+    "manual_priority_unconfirmed": {
+      "message": "El panel no ha informado un valor reconocido de prioridad de operación manual (MANOVR ON u OFF) para este objeto desde que se conectó, así que no se envió nada. Espere a que lo informe e inténtelo de nuevo."
+    },
+    "manual_priority_ambiguous": {
+      "message": "Más de un objeto de IntelliCenter informa la prioridad de operación manual, o ahora la informa otro objeto, así que no se envió nada. Revise la configuración del panel y recargue la integración."
+    },
+    "calibration_profile_unverified": {
+      "message": "La calibración no está verificada en un dispositivo para el firmware {firmware}, el tipo de sensor {subtype} y las unidades del panel {mode}, así que no se envió nada."
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "El sensor no informa un estado y una lectura correctos, así que no se envió nada. Revise el cableado del sensor y el estado del panel."
+    },
+    "calibration_readback_pending": {
+      "message": "El panel no ha informado una calibración almacenada válida (CALIB) para este sensor desde que se conectó, así que no se envió nada. Espere a que aparezca la lectura e inténtelo de nuevo."
+    },
+    "calibration_readback_invalid": {
+      "message": "El panel informa una calibración almacenada (CALIB) para este sensor que está mal formada o fuera de los límites verificados, así que no se envió nada. Revise la calibración del sensor en el panel."
     }
   }
 }

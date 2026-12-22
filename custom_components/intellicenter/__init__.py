@@ -44,6 +44,7 @@ from pyintellicenter import (
 )
 
 from .const import (
+    CONF_EVIDENCE_CAPTURE,
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
     CONF_TELEMETRY_ENABLED,
@@ -221,6 +222,7 @@ async def async_setup_entry(
         reconnect_delay=reconnect_delay,
         telemetry_reconcile_interval=telemetry_interval if telemetry_enabled else None,
         transport=transport,
+        evidence_capture=entry.options.get(CONF_EVIDENCE_CAPTURE) is True,
     )
 
     # Bring the connection up, then wire up platforms + the options listener. The whole

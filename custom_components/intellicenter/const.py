@@ -32,6 +32,7 @@ CONST_GPM = "gpm"  # gallons per minute
 
 CALIB_ATTR = "CALIB"  # not yet in pyintellicenter
 DNTSTP_ATTR = "DNTSTP"  # not yet in pyintellicenter
+HTSRC_ATTR = "HTSRC"  # not yet exported by pyintellicenter
 LIMIT_ATTR = "LIMIT"  # not yet in pyintellicenter
 MANHT_ATTR = "MANHT"  # not yet in pyintellicenter
 PORT_ATTR = "PORT"  # not yet in pyintellicenter
@@ -47,6 +48,7 @@ CHEM_CONTROLLER_SUBTYPE = "ICHEM"
 # Configuration option keys
 CONF_KEEPALIVE_INTERVAL = "keepalive_interval"
 CONF_RECONNECT_DELAY = "reconnect_delay"
+CONF_EVIDENCE_CAPTURE = "evidence_capture"
 CONF_TELEMETRY_ENABLED = "telemetry_enabled"
 CONF_TELEMETRY_INTERVAL = "telemetry_interval"
 CONF_TRANSPORT = "transport"

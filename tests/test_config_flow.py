@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 import voluptuous as vol
 
 from custom_components.intellicenter.const import (
+    CONF_EVIDENCE_CAPTURE,
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
     CONF_TELEMETRY_ENABLED,
@@ -388,6 +389,8 @@ async def test_options_flow_init_and_save(hass: HomeAssistant) -> None:
     schema = result["data_schema"]
     assert schema({})[CONF_TELEMETRY_ENABLED] is True
     assert schema({})[CONF_TELEMETRY_INTERVAL] == 60
+    # Evidence capture is opt-in: off unless the user enables it.
+    assert schema({})[CONF_EVIDENCE_CAPTURE] is False
     for interval in (30, 900):
         assert (
             schema({CONF_TELEMETRY_INTERVAL: interval})[CONF_TELEMETRY_INTERVAL]
@@ -413,12 +416,14 @@ async def test_options_flow_init_and_save(hass: HomeAssistant) -> None:
         CONF_RECONNECT_DELAY: 45,
         CONF_TELEMETRY_ENABLED: False,
         CONF_TELEMETRY_INTERVAL: 300,
+        CONF_EVIDENCE_CAPTURE: False,
     }
     assert entry.options == {
         CONF_KEEPALIVE_INTERVAL: 120,
         CONF_RECONNECT_DELAY: 45,
         CONF_TELEMETRY_ENABLED: False,
         CONF_TELEMETRY_INTERVAL: 300,
+        CONF_EVIDENCE_CAPTURE: False,
     }
 
 

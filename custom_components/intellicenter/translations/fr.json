@@ -185,7 +185,7 @@
       "message": "IntelliCenter n'est pas connecté, rien n'a donc été envoyé. Attendez le retour de la connexion et réessayez."
     },
     "manual_priority_unconfirmed": {
-      "message": "Le panneau n'a signalé aucune valeur reconnue de priorité de fonctionnement manuel (MANOVR ON ou OFF) pour cet objet depuis la connexion, rien n'a donc été envoyé. Attendez qu'il la signale et réessayez."
+      "message": "Aucune valeur reconnue de priorité de fonctionnement manuel (MANOVR ON ou OFF) n'est actuellement disponible pour cet objet, rien n'a donc été envoyé. Attendez que le panneau en signale une et réessayez."
     },
     "manual_priority_ambiguous": {
       "message": "Plusieurs objets IntelliCenter signalent la priorité de fonctionnement manuel, ou elle est désormais signalée par un autre objet, rien n'a donc été envoyé. Vérifiez la configuration du panneau et rechargez l'intégration."
@@ -200,7 +200,7 @@
       "message": "Le panneau n'a signalé aucun étalonnage enregistré valide (CALIB) pour ce capteur depuis la connexion, rien n'a donc été envoyé. Attendez que la valeur apparaisse et réessayez."
     },
     "calibration_readback_invalid": {
-      "message": "Le panneau signale pour ce capteur un étalonnage enregistré (CALIB) mal formé ou hors des limites vérifiées, rien n'a donc été envoyé. Vérifiez l'étalonnage du capteur sur le panneau."
+      "message": "Le dernier étalonnage enregistré (CALIB) signalé par le panneau pour ce capteur est mal formé ou hors des limites vérifiées, rien n'a donc été envoyé. Vérifiez l'étalonnage du capteur sur le panneau."
     }
   }
 }

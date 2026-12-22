@@ -1,7 +1,8 @@
 """Diagnostics support for Intellicenter.
 
 This module provides diagnostic information for troubleshooting the integration.
-Sensitive data like IP addresses are automatically redacted.
+IP addresses, credentials and owner contact or location details are redacted.
+Equipment names are kept, because reports are hard to follow without them.
 """
 
 from __future__ import annotations
@@ -12,7 +13,13 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
-from pyintellicenter import MODE_ATTR, SYSTEM_TYPE, VER_ATTR
+from pyintellicenter import (
+    MODE_ATTR,
+    OBJTYP_ATTR,
+    SYSTEM_TYPE,
+    SYSTIM_TYPE,
+    VER_ATTR,
+)
 
 from . import IntelliCenterConfigEntry, telemetry_options
 from .advanced_settings import (
@@ -45,21 +52,63 @@ TO_REDACT = {
 }
 
 
-def _redact_credentials(value: Any) -> Any:
-    """Mask permission credentials regardless of key casing or empty values."""
-    if isinstance(value, Mapping):
-        return {
-            key: (
-                "**REDACTED**"
-                if isinstance(key, str)
-                and key.casefold() in {"passwrd", "password", "passcode"}
-                else _redact_credentials(item)
-            )
-            for key, item in value.items()
-        }
+REDACTED = "**REDACTED**"
+# Masked even when empty: whether a passcode is set is itself sensitive.
+CREDENTIAL_KEYS = frozenset({"passwrd", "password", "passcode"})
+# Owner contact and location fields pyintellicenter documents for the panel.
+# The integration requests none of them, but the model keeps any field a panel
+# sends. Compared case-insensitively.
+PERSONAL_KEYS = frozenset(
+    {
+        "address",
+        "city",
+        "zip",
+        "country",
+        "email",
+        "email2",
+        "phone",
+        "phone2",
+        "locx",
+        "locy",
+    }
+)
+# The owner's name and state, but only on these objects. Elsewhere NAME and
+# STATE describe equipment.
+SYSTEM_PERSONAL_KEYS = frozenset({"name", "state"})
+SYSTEM_TYPES = frozenset({SYSTEM_TYPE, SYSTIM_TYPE})
+
+
+def _redact_private(value: Any, *, system: bool = False) -> Any:
+    """Mask credentials and personal fields at any depth, in any key casing.
+
+    ``system`` is true inside a system or clock object. Evidence records name
+    their field under ``attribute``, so their values are masked by that name.
+    """
     if isinstance(value, (list, tuple)):
-        return [_redact_credentials(item) for item in value]
-    return value
+        return [_redact_private(item, system=system) for item in value]
+    if not isinstance(value, Mapping):
+        return value
+    objtype = value.get("objtype", value.get(OBJTYP_ATTR))
+    if isinstance(objtype, str):
+        system = objtype in SYSTEM_TYPES
+    personal = PERSONAL_KEYS | SYSTEM_PERSONAL_KEYS if system else PERSONAL_KEYS
+    attribute = value.get("attribute")
+    personal_record = isinstance(attribute, str) and attribute.casefold() in personal
+
+    result: dict[Any, Any] = {}
+    for key, item in value.items():
+        folded = key.casefold() if isinstance(key, str) else None
+        if folded in CREDENTIAL_KEYS or (
+            item not in (None, "")
+            and (
+                folded in personal
+                or (personal_record and folded in {"before", "after"})
+            )
+        ):
+            result[key] = REDACTED
+        else:
+            result[key] = _redact_private(item, system=system)
+    return result
 
 
 def _cached_receipts(controller: Any) -> Callable[[str, str], Any] | None:
@@ -223,9 +272,7 @@ async def async_get_config_entry_diagnostics(
         )
         if coordinator is None:
             diagnostics_data["error"] = "Coordinator not found"
-            return dict(
-                async_redact_data(_redact_credentials(diagnostics_data), TO_REDACT)
-            )
+            return dict(async_redact_data(_redact_private(diagnostics_data), TO_REDACT))
 
         controller = coordinator.controller
 
@@ -307,6 +354,6 @@ async def async_get_config_entry_diagnostics(
 
     # Redact sensitive information before returning
     result: dict[str, Any] = async_redact_data(
-        _redact_credentials(diagnostics_data), TO_REDACT
+        _redact_private(diagnostics_data), TO_REDACT
     )
     return result

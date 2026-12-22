@@ -185,7 +185,7 @@
       "message": "IntelliCenter 未連線，因此未傳送任何內容。請等待連線恢復後重試。"
     },
     "manual_priority_unconfirmed": {
-      "message": "連線後面板尚未回報此物件可識別的手動運轉優先順序值（MANOVR ON 或 OFF），因此未傳送任何內容。請等待面板回報後重試。"
+      "message": "此物件目前沒有可識別的手動運轉優先順序值（MANOVR ON 或 OFF），因此未傳送任何內容。請等待面板回報後重試。"
     },
     "manual_priority_ambiguous": {
       "message": "有多個 IntelliCenter 物件回報手動運轉優先順序，或現在由其他物件回報，因此未傳送任何內容。請檢查面板設定並重新載入整合。"
@@ -200,7 +200,7 @@
       "message": "連線後面板尚未回報此感測器有效的已儲存校正值（CALIB），因此未傳送任何內容。請等待讀數出現後重試。"
     },
     "calibration_readback_invalid": {
-      "message": "面板回報的此感測器已儲存校正值（CALIB）格式錯誤或超出已驗證範圍，因此未傳送任何內容。請在面板上檢查感測器校正。"
+      "message": "面板最近一次回報的此感測器已儲存校正值（CALIB）格式錯誤或超出已驗證範圍，因此未傳送任何內容。請在面板上檢查感測器校正。"
     }
   }
 }

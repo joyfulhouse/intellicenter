@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The refusal messages for manual operation priority and invalid stored
+  calibration describe the panel's last report more accurately (#185, #186).
+
+### Fixed
+
+- Downloaded diagnostics redact the owner's name, email addresses, phone
+  numbers, address and coordinates if a panel sends them. The integration does
+  not request these fields. Equipment names are still included.
+
 ## [3.14.0b1] - 2026-12-21
 
 ### Added

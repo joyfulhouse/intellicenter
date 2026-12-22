@@ -473,7 +473,15 @@ async def test_receipt_diagnostics_optional_api(hass, coordinator):
     ) as reader:
         supported = await async_get_config_entry_diagnostics(hass, entry)
     fields = supported["restriction_field_receipts"]
-    assert reader.call_count == sum(len(group) for group in fields["objects"].values())
+    # Every section shares one read per field: no duplicate receipt reads, and
+    # every restriction dependency was read.
+    calls = [call.args for call in reader.call_args_list]
+    assert len(calls) == len(set(calls))
+    assert {
+        (objnam, attribute)
+        for objnam, group in fields["objects"].items()
+        for attribute in group
+    } <= set(calls)
     assert fields["supported"] is True
     receipt = fields["objects"]["C1"]["STATUS"]
     assert receipt["age_seconds"] >= 0

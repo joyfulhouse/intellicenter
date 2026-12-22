@@ -91,6 +91,8 @@ class EvidenceCategory:
     # Shown in the snapshot for context, but kept out of this category's
     # timeline so frequent readings cannot evict the changes it exists for.
     context: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    # Recorded on every object type, for fields whose owner is not established.
+    any_type: frozenset[str] = frozenset()
 
     def _allowed(self, objtype: str, subtype: str | None) -> bool:
         allowed = self.subtypes.get(objtype)
@@ -98,6 +100,8 @@ class EvidenceCategory:
 
     def watches(self, objtype: str, subtype: str | None, attribute: str) -> bool:
         """Return whether this category's timeline records the given field."""
+        if attribute in self.any_type:
+            return True
         attributes = self.fields.get(objtype)
         return (
             attributes is not None
@@ -166,6 +170,7 @@ EVIDENCE_CATEGORIES: tuple[EvidenceCategory, ...] = (
             ),
             SYSTIM_TYPE: frozenset({MANOVR_ATTR, SOURCE_ATTR, "CLK24A", "DLSTIM"}),
         },
+        any_type=frozenset({MANOVR_ATTR}),
     ),
     EvidenceCategory(
         "calibration",
@@ -323,6 +328,13 @@ class EvidenceRecorder:
                     continue
                 field_key = (objnam, attribute)
                 was_present = field_key in self._reported
+                if (
+                    attribute == MANOVR_ATTR
+                    and not was_present
+                    and value in (None, "", MANOVR_ATTR)
+                ):
+                    # Requested from every object; most only echo the key.
+                    continue
                 old = self._reported.get(field_key)
                 changed = (
                     not was_present or old != value or type(old) is not type(value)

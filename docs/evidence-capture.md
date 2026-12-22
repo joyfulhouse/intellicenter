@@ -66,6 +66,9 @@ the app.
     `NULL` value. Each section keeps
     its newest 200 changes, and `changes_dropped` counts older ones that were
     discarded.
+    `MANOVR` is recorded for any object that reports it, because the object
+    that owns it is not established. Empty values and echoed key names are
+    skipped until that object first reports something else.
   - `connection_events`: `snapshot_started` (a new connection is being read),
     `transport_lost` (immediate), `connected` and `disconnected` (as shown in
     Home Assistant).

@@ -570,6 +570,25 @@ async def test_probe_churn_cannot_evict_calibration_changes() -> None:
     assert len(recorder.events("telemetry")) == MAX_EVENTS_PER_CATEGORY
 
 
+async def test_manual_priority_owner_is_recorded_on_any_object_type() -> None:
+    """MANOVR's owner type is unknown, so no reporting object may be missed."""
+    recorder, _clock = recorder_with_clock()
+    objects = {"X1": ("CIRCUIT", "GENERIC"), "P1": ("PUMP", None)}
+    # Unsupported objects echo the key or report nothing; that is not evidence.
+    for placeholder in ("MANOVR", "", None):
+        recorder.observe([{"objnam": "P1", "params": {"MANOVR": placeholder}}], objects)
+    for value in ("OFF", "OFF", "ON", "MANOVR"):
+        recorder.observe([{"objnam": "X1", "params": {"MANOVR": value}}], objects)
+    assert [
+        (e["objnam"], e["objtype"], e["before"], e["after"])
+        for e in recorder.events("advanced_settings")
+    ] == [
+        ("X1", "CIRCUIT", None, "OFF"),
+        ("X1", "CIRCUIT", "OFF", "ON"),
+        ("X1", "CIRCUIT", "ON", "MANOVR"),
+    ]
+
+
 async def test_capture_preprocessing_failure_never_blocks_updates(
     hass: HomeAssistant,
 ) -> None:

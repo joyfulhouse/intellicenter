@@ -20,6 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dependencies, without assuming the panel data is fresh (#187).
 - Configure the periodic temperature and salt readback interval (30–900 seconds)
   or disable it in integration options. The default remains 60 seconds (#214).
+- The physical heater diagnostic has `activity_reason` and `considered_bodies`
+  attributes explaining why it is off or unknown. Its state is unchanged and
+  never reports on without source evidence (#183).
+
+### Changed
+
+- Refused manual operation priority and calibration writes now say why they
+  were refused (not connected, unrecognized or ambiguous MANOVR readback,
+  unverified calibration profile, unhealthy sensor, missing stored CALIB
+  readback, or a malformed or out-of-range stored CALIB). Previously these
+  reported a generic command failure or "unavailable", although nothing had
+  been sent (#185, #186).
 
 ### Fixed
 

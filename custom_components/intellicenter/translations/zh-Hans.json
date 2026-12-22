@@ -180,6 +180,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter 未连接，因此未发送任何内容。请等待连接恢复后重试。"
+    },
+    "manual_priority_unconfirmed": {
+      "message": "连接后面板尚未报告此对象可识别的手动运行优先级值（MANOVR ON 或 OFF），因此未发送任何内容。请等待面板报告后重试。"
+    },
+    "manual_priority_ambiguous": {
+      "message": "有多个 IntelliCenter 对象报告手动运行优先级，或现在由其他对象报告，因此未发送任何内容。请检查面板配置并重新加载集成。"
+    },
+    "calibration_profile_unverified": {
+      "message": "固件 {firmware}、传感器类型 {subtype} 和面板单位 {mode} 的校准尚未在设备上验证，因此未发送任何内容。"
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "传感器未报告正常状态和读数，因此未发送任何内容。请检查传感器接线和面板状态。"
+    },
+    "calibration_readback_pending": {
+      "message": "连接后面板尚未报告此传感器有效的已存储校准值（CALIB），因此未发送任何内容。请等待读数出现后重试。"
+    },
+    "calibration_readback_invalid": {
+      "message": "面板报告的此传感器已存储校准值（CALIB）格式错误或超出已验证范围，因此未发送任何内容。请在面板上检查传感器校准。"
     }
   }
 }

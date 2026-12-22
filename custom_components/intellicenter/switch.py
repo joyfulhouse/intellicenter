@@ -282,12 +282,34 @@ class ManualPrioritySwitch(PoolEntity, SwitchEntity):
         """Disable manual operation priority."""
         await self._async_set_priority(STATUS_OFF)
 
+    def _refusal_reason(self) -> str | None:
+        """Name why a write would be refused, or None when it may be sent."""
+        if not self.coordinator.connected:
+            return "panel_not_connected"
+        recognized = [
+            obj
+            for obj in self.coordinator.model
+            if obj.objtype != CIRCGRP_TYPE
+            and manual_priority_supported(obj[MANOVR_ATTR])
+        ]
+        if len(recognized) > 1 or (
+            len(recognized) == 1 and recognized[0].objnam != self._pool_object.objnam
+        ):
+            return "manual_priority_ambiguous"
+        if not recognized:
+            return "manual_priority_unconfirmed"
+        return None
+
     async def _async_set_priority(self, value: str) -> None:
-        """Await the write and propagate protocol failures without changing state."""
+        """Await the write and propagate protocol failures without changing state.
+
+        A refused write sends nothing; the error names the reason instead of
+        reporting a command failure for a command that was never sent.
+        """
         if not self.available:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
-                translation_key="command_failed",
+                translation_key=self._refusal_reason() or "command_failed",
             )
         await self._async_execute_changes({MANOVR_ATTR: value})
 

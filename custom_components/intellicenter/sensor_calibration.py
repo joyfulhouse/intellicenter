@@ -299,7 +299,7 @@ class SensorCalibrationNumber(PoolEntity, NumberEntity):
         """Await the write, then independently read and verify the stored offset."""
         key, sensor = self._key, self._sensor
         if not self.available or key is None or sensor is None:
-            raise self._error("calibration_unavailable")
+            raise self._refusal(key, sensor)
         offset = convert_offset(
             value, self.native_unit_of_measurement, self._panel_unit
         )
@@ -341,6 +341,36 @@ class SensorCalibrationNumber(PoolEntity, NumberEntity):
         self._fresh_key = key
         if changed:
             self.coordinator.async_set_updated_data({sensor.objnam: changed})
+
+    def _refusal(
+        self, key: tuple[str, str, str] | None, sensor: PoolObject | None
+    ) -> HomeAssistantError:
+        """Explain a refused write; nothing has been sent at this point."""
+        if not self.coordinator.connected:
+            return self._error("panel_not_connected")
+        if sensor is not None and key is not None and key not in CALIBRATION_SUPPORT:
+            firmware, subtype, mode = key
+            return HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="calibration_profile_unverified",
+                translation_placeholders={
+                    "firmware": firmware,
+                    "subtype": subtype,
+                    "mode": mode,
+                },
+            )
+        if sensor is not None and key in CALIBRATION_SUPPORT:
+            if not _connected_sensor(self.coordinator, sensor):
+                return self._error("calibration_sensor_not_healthy")
+            if self.native_value is None:
+                raw = sensor[CALIB_ATTR]
+                value = parse_calibration_integer(raw)
+                if raw is not None and (
+                    value is None or not CALIBRATION_SUPPORT[key].accepts(value)
+                ):
+                    return self._error("calibration_readback_invalid")
+                return self._error("calibration_readback_pending")
+        return self._error("calibration_unavailable")
 
     @staticmethod
     def _error(key: str) -> HomeAssistantError:

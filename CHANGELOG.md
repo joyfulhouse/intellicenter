@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.14.0] - 2026-12-21
+## [3.14.0b1] - 2026-12-21
 
 ### Added
 
@@ -605,8 +605,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0...HEAD
-[3.14.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0b1...HEAD
+[3.14.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0b1
 [3.13.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...v3.13.2
 [3.13.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...v3.13.1
 [3.13.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0b1...v3.13.0

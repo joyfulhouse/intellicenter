@@ -13,7 +13,7 @@
   "requirements": [
     "pyintellicenter==0.4.0"
   ],
-  "version": "3.14.0",
+  "version": "3.14.0b1",
   "zeroconf": [
     {
       "type": "_http._tcp.local.",

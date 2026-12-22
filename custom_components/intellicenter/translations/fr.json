@@ -79,13 +79,15 @@
           "keepalive_interval": "Intervalle de keepalive (secondes)",
           "reconnect_delay": "Délai initial de reconnexion (secondes)",
           "telemetry_enabled": "Actualiser les mesures de température et de salinité",
-          "telemetry_interval": "Intervalle d’actualisation (secondes)"
+          "telemetry_interval": "Intervalle d’actualisation (secondes)",
+          "evidence_capture": "Enregistrer des preuves pour les diagnostics (avancé)"
         },
         "data_description": {
           "keepalive_interval": "Fréquence d'envoi des requêtes keepalive pour maintenir la connexion. Plage : 30-300 secondes.",
           "reconnect_delay": "Délai initial avant de tenter une reconnexion après une perte de connexion. Utilise un recul exponentiel. Plage : 10-120 secondes.",
           "telemetry_enabled": "Si désactivé, les notifications restent actives mais les mesures risquent de ne plus être à jour.",
-          "telemetry_interval": "30–900 secondes. Ignoré si l’actualisation est désactivée."
+          "telemetry_interval": "30–900 secondes. Ignoré si l’actualisation est désactivée.",
+          "evidence_capture": "Désactivé par défaut. Enregistre en mémoire des rapports horodatés sur les programmes, couvertures, chauffages, capteurs, réglages et la télémétrie pour le téléchargement des diagnostics, et s'abonne au champ en lecture seule HTSRC du bassin. N'envoie aucune commande. Voir docs/evidence-capture.md."
         }
       }
     }
@@ -178,6 +180,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter n'est pas connecté, rien n'a donc été envoyé. Attendez le retour de la connexion et réessayez."
+    },
+    "manual_priority_unconfirmed": {
+      "message": "Le panneau n'a signalé aucune valeur reconnue de priorité de fonctionnement manuel (MANOVR ON ou OFF) pour cet objet depuis la connexion, rien n'a donc été envoyé. Attendez qu'il la signale et réessayez."
+    },
+    "manual_priority_ambiguous": {
+      "message": "Plusieurs objets IntelliCenter signalent la priorité de fonctionnement manuel, ou elle est désormais signalée par un autre objet, rien n'a donc été envoyé. Vérifiez la configuration du panneau et rechargez l'intégration."
+    },
+    "calibration_profile_unverified": {
+      "message": "L'étalonnage n'est pas vérifié sur appareil pour le micrologiciel {firmware}, le type de capteur {subtype} et les unités du panneau {mode}, rien n'a donc été envoyé."
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "Le capteur ne signale pas un état et une mesure valides, rien n'a donc été envoyé. Vérifiez le câblage du capteur et l'état du panneau."
+    },
+    "calibration_readback_pending": {
+      "message": "Le panneau n'a signalé aucun étalonnage enregistré valide (CALIB) pour ce capteur depuis la connexion, rien n'a donc été envoyé. Attendez que la valeur apparaisse et réessayez."
+    },
+    "calibration_readback_invalid": {
+      "message": "Le panneau signale pour ce capteur un étalonnage enregistré (CALIB) mal formé ou hors des limites vérifiées, rien n'a donc été envoyé. Vérifiez l'étalonnage du capteur sur le panneau."
     }
   }
 }

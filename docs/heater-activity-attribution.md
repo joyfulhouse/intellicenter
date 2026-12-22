@@ -20,6 +20,23 @@ The physical heater diagnostic now reports:
 | Any relevant body reports nonzero `HTMODE`, including cooling | unknown |
 | Missing/malformed activity, unknown body status, missing/malformed heater `BODY` association, no known relevant bodies, or an associated body absent from the model | unknown |
 
+The diagnostic also has an `activity_reason` attribute that says why it shows
+what it shows, and a `considered_bodies` attribute listing the bodies it
+evaluated. The reason codes describe panel reports, never physical equipment:
+
+| `activity_reason` | State | Meaning |
+| --- | --- | --- |
+| `all_bodies_idle` | off | Every relevant body is off or reports decimal zero `HTMODE` |
+| `body_active_source_unverified` | unknown | A relevant body reports nonzero `HTMODE`; which physical source is running is not established |
+| `body_status_unknown` | unknown | A relevant body has no recognized `STATUS` |
+| `body_activity_malformed` | unknown | A relevant body that is on has a missing or non-decimal `HTMODE` |
+| `associated_body_missing` | unknown | A body named in the heater's `BODY` is not in the model |
+| `no_body_association` | unknown | The heater reports no usable `BODY` association |
+
+`body_active_source_unverified` is the expected reason while a body heats or
+cools; it is the case the [capture matrix](#remaining-capture-matrix) needs
+evidence for.
+
 Relevant bodies are the heater's live `BODY` associations plus any body that
 selects its object ID. A body selecting another source is still relevant when
 associated with this heater: it might be solar-preferred, hybrid, or switching

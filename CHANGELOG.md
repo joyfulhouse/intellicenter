@@ -11,13 +11,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Opt-in **evidence capture** (integration options, off by default). The
+  diagnostics download gains an `evidence_capture` section with timestamped
+  before/after panel reports for schedules (#218), telemetry recovery after
+  reconnects (#214), cover and freeze fields (#187), advanced settings (#186),
+  sensor calibration including why no control is offered (#185), and heater
+  source fields including read-only `HTSRC` (#183). It sends no commands. See
+  [docs/evidence-capture.md](docs/evidence-capture.md).
 - Downloaded diagnostics include local field receipt ages for restriction
   dependencies, without assuming the panel data is fresh (#187).
 - Configure the periodic temperature and salt readback interval (30–900 seconds)
   or disable it in integration options. The default remains 60 seconds (#214).
+- The physical heater diagnostic has `activity_reason` and `considered_bodies`
+  attributes explaining why it is off or unknown. Its state is unchanged and
+  never reports on without source evidence (#183).
 
 ### Changed
 
+- Refused manual operation priority and calibration writes now say why they
+  were refused (not connected, unrecognized or ambiguous MANOVR readback,
+  unverified calibration profile, unhealthy sensor, missing stored CALIB
+  readback, or a malformed or out-of-range stored CALIB). Previously these
+  reported a generic command failure or "unavailable", although nothing had
+  been sent. Home Assistant skips ordinary service calls to entities that are
+  already unavailable, so those calls do not show these messages (#185, #186).
 - Include the full GPL license in the downloadable integration ZIP.
 - Use pyintellicenter 0.4.0 for serialized telemetry reconciliation.
 - Document the Pentair app capability audit and the evidence required

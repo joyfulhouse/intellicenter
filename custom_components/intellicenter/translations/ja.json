@@ -79,13 +79,15 @@
           "keepalive_interval": "キープアライブ間隔（秒）",
           "reconnect_delay": "初期再接続遅延（秒）",
           "telemetry_enabled": "水温・気温と塩分の測定値を更新",
-          "telemetry_interval": "更新間隔（秒）"
+          "telemetry_interval": "更新間隔（秒）",
+          "evidence_capture": "診断用の証拠を記録（詳細設定）"
         },
         "data_description": {
           "keepalive_interval": "接続を維持するためにキープアライブクエリを送信する頻度。範囲：30〜300 秒。",
           "reconnect_delay": "接続が失われた後、再接続を試みる前の初期遅延。指数バックオフを使用。範囲：10〜120 秒。",
           "telemetry_enabled": "無効にしてもプッシュ更新は継続しますが、測定値が古くなる可能性があります。",
-          "telemetry_interval": "30～900 秒。定期更新が無効の場合は使用されません。"
+          "telemetry_interval": "30～900 秒。定期更新が無効の場合は使用されません。",
+          "evidence_capture": "既定ではオフです。スケジュール、カバー、ヒーター、センサー、設定、テレメトリのタイムスタンプ付き報告を診断ダウンロード用にメモリへ記録し、読み取り専用のボディ HTSRC フィールドを購読します。コマンドは送信しません。docs/evidence-capture.md を参照してください。"
         }
       }
     }
@@ -178,6 +180,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter に接続されていないため、何も送信していません。接続が回復してから再試行してください。"
+    },
+    "manual_priority_unconfirmed": {
+      "message": "接続後、このオブジェクトの手動運転優先度 (MANOVR の ON または OFF) の有効な値がパネルから報告されていないため、何も送信していません。報告を待ってから再試行してください。"
+    },
+    "manual_priority_ambiguous": {
+      "message": "複数の IntelliCenter オブジェクトが手動運転優先度を報告しているか、別のオブジェクトが報告するようになったため、何も送信していません。パネル設定を確認し、統合を再読み込みしてください。"
+    },
+    "calibration_profile_unverified": {
+      "message": "ファームウェア {firmware}、センサー種別 {subtype}、パネル単位 {mode} での校正は実機で検証されていないため、何も送信していません。"
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "センサーが正常な状態と測定値を報告していないため、何も送信していません。センサーの配線とパネルの状態を確認してください。"
+    },
+    "calibration_readback_pending": {
+      "message": "接続後、このセンサーの有効な保存済み校正値 (CALIB) がパネルから報告されていないため、何も送信していません。値が表示されてから再試行してください。"
+    },
+    "calibration_readback_invalid": {
+      "message": "パネルが報告するこのセンサーの保存済み校正値 (CALIB) が不正、または検証済みの範囲外のため、何も送信していません。パネルでセンサーの校正を確認してください。"
     }
   }
 }

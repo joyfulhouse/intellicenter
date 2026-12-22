@@ -79,13 +79,15 @@
           "keepalive_interval": "Keepalive-Intervall (Sekunden)",
           "reconnect_delay": "Anfängliche Wiederverbindungsverzögerung (Sekunden)",
           "telemetry_enabled": "Temperatur- und Salzwerte aktualisieren",
-          "telemetry_interval": "Aktualisierungsintervall (Sekunden)"
+          "telemetry_interval": "Aktualisierungsintervall (Sekunden)",
+          "evidence_capture": "Nachweise für Diagnosedaten aufzeichnen (erweitert)"
         },
         "data_description": {
           "keepalive_interval": "Wie oft Keepalive-Abfragen gesendet werden, um die Verbindung aufrechtzuerhalten. Bereich: 30-300 Sekunden.",
           "reconnect_delay": "Anfängliche Verzögerung vor dem Wiederverbindungsversuch nach einem Verbindungsverlust. Verwendet exponentielles Backoff. Bereich: 10-120 Sekunden.",
           "telemetry_enabled": "Bei Deaktivierung bleiben Push-Updates aktiv, aber Messwerte können veralten.",
-          "telemetry_interval": "30–900 Sekunden. Bei deaktivierter Aktualisierung ohne Wirkung."
+          "telemetry_interval": "30–900 Sekunden. Bei deaktivierter Aktualisierung ohne Wirkung.",
+          "evidence_capture": "Standardmäßig aus. Zeichnet zeitgestempelte Meldungen zu Zeitplänen, Abdeckungen, Heizungen, Sensoren, Einstellungen und Telemetrie im Speicher für den Diagnose-Download auf und abonniert das schreibgeschützte Body-Feld HTSRC. Sendet keine Befehle. Siehe docs/evidence-capture.md."
         }
       }
     }
@@ -178,6 +180,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter ist nicht verbunden, daher wurde nichts gesendet. Warten Sie, bis die Verbindung wiederhergestellt ist, und versuchen Sie es erneut."
+    },
+    "manual_priority_unconfirmed": {
+      "message": "Das Panel hat seit dem Verbinden keinen gültigen Wert für die manuelle Betriebspriorität (MANOVR ON oder OFF) für dieses Objekt gemeldet, daher wurde nichts gesendet. Warten Sie auf die Meldung und versuchen Sie es erneut."
+    },
+    "manual_priority_ambiguous": {
+      "message": "Mehr als ein IntelliCenter-Objekt meldet die manuelle Betriebspriorität oder sie wird jetzt von einem anderen Objekt gemeldet, daher wurde nichts gesendet. Prüfen Sie die Panel-Konfiguration und laden Sie die Integration neu."
+    },
+    "calibration_profile_unverified": {
+      "message": "Die Kalibrierung ist für Firmware {firmware}, Sensortyp {subtype} und Panel-Einheiten {mode} nicht am Gerät verifiziert, daher wurde nichts gesendet."
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "Der Sensor meldet keinen fehlerfreien Status und Messwert, daher wurde nichts gesendet. Prüfen Sie die Sensorverkabelung und den Panel-Status."
+    },
+    "calibration_readback_pending": {
+      "message": "Das Panel hat seit dem Verbinden keine gültige gespeicherte Kalibrierung (CALIB) für diesen Sensor gemeldet, daher wurde nichts gesendet. Warten Sie auf den Wert und versuchen Sie es erneut."
+    },
+    "calibration_readback_invalid": {
+      "message": "Das Panel meldet für diesen Sensor eine gespeicherte Kalibrierung (CALIB), die fehlerhaft ist oder außerhalb der verifizierten Grenzen liegt, daher wurde nichts gesendet. Prüfen Sie die Sensorkalibrierung am Panel."
     }
   }
 }

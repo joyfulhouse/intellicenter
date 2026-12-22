@@ -79,13 +79,15 @@
           "keepalive_interval": "保活間隔（秒）",
           "reconnect_delay": "初始重新連線延遲（秒）",
           "telemetry_enabled": "重新整理溫度和鹽度讀數",
-          "telemetry_interval": "重新整理間隔（秒）"
+          "telemetry_interval": "重新整理間隔（秒）",
+          "evidence_capture": "記錄診斷證據（進階）"
         },
         "data_description": {
           "keepalive_interval": "傳送保活查詢以維持連線的頻率。範圍：30-300 秒。",
           "reconnect_delay": "連線中斷後嘗試重新連線前的初始延遲。使用指數退避。範圍：10-120 秒。",
           "telemetry_enabled": "停用後仍會收到推播更新，但讀數可能過時。",
-          "telemetry_interval": "30–900 秒。停用定期重新整理時忽略此設定。"
+          "telemetry_interval": "30–900 秒。停用定期重新整理時忽略此設定。",
+          "evidence_capture": "預設關閉。在記憶體中記錄排程、泳池蓋、加熱器、感測器、設定和遙測的帶時間戳報告，供下載診斷資訊使用，並訂閱唯讀的水體 HTSRC 欄位。不傳送任何命令。請參閱 docs/evidence-capture.md。"
         }
       }
     }
@@ -178,6 +180,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter 未連線，因此未傳送任何內容。請等待連線恢復後重試。"
+    },
+    "manual_priority_unconfirmed": {
+      "message": "連線後面板尚未回報此物件可識別的手動運轉優先順序值（MANOVR ON 或 OFF），因此未傳送任何內容。請等待面板回報後重試。"
+    },
+    "manual_priority_ambiguous": {
+      "message": "有多個 IntelliCenter 物件回報手動運轉優先順序，或現在由其他物件回報，因此未傳送任何內容。請檢查面板設定並重新載入整合。"
+    },
+    "calibration_profile_unverified": {
+      "message": "韌體 {firmware}、感測器類型 {subtype} 和面板單位 {mode} 的校正尚未在裝置上驗證，因此未傳送任何內容。"
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "感測器未回報正常狀態和讀數，因此未傳送任何內容。請檢查感測器接線和面板狀態。"
+    },
+    "calibration_readback_pending": {
+      "message": "連線後面板尚未回報此感測器有效的已儲存校正值（CALIB），因此未傳送任何內容。請等待讀數出現後重試。"
+    },
+    "calibration_readback_invalid": {
+      "message": "面板回報的此感測器已儲存校正值（CALIB）格式錯誤或超出已驗證範圍，因此未傳送任何內容。請在面板上檢查感測器校正。"
     }
   }
 }

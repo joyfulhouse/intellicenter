@@ -50,6 +50,7 @@ except ImportError:
 
 from . import telemetry_options
 from .const import (
+    CONF_EVIDENCE_CAPTURE,
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
     CONF_TELEMETRY_ENABLED,
@@ -652,6 +653,11 @@ class OptionsFlowHandler(OptionsFlow):
                             min=MIN_TELEMETRY_INTERVAL, max=MAX_TELEMETRY_INTERVAL
                         ),
                     ),
+                    vol.Optional(
+                        CONF_EVIDENCE_CAPTURE,
+                        default=self.config_entry.options.get(CONF_EVIDENCE_CAPTURE)
+                        is True,
+                    ): bool,
                 }
             ),
             description_placeholders={

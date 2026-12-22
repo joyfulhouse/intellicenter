@@ -430,6 +430,16 @@ class FirmwareUpdateBinarySensor(PoolEntity, BinarySensorEntity):
 # -------------------------------------------------------------------------------------
 
 
+# Heater activity reason codes (#183). Stable strings for automations and
+# diagnostics; see docs/heater-activity-attribution.md.
+ACTIVITY_NO_BODY = "no_body_association"
+ACTIVITY_BODY_MISSING = "associated_body_missing"
+ACTIVITY_BODY_STATUS_UNKNOWN = "body_status_unknown"
+ACTIVITY_BODY_MALFORMED = "body_activity_malformed"
+ACTIVITY_SOURCE_UNVERIFIED = "body_active_source_unverified"
+ACTIVITY_IDLE = "all_bodies_idle"
+
+
 class HeaterBinarySensor(PoolEntity, BinarySensorEntity):
     """Representation of a Heater binary sensor.
 
@@ -479,39 +489,58 @@ class HeaterBinarySensor(PoolEntity, BinarySensorEntity):
             objnam: {STATUS_ATTR, HEATER_ATTR, HTMODE_ATTR} for objnam in body_objnams
         }
 
-    @property
-    def is_on(self) -> bool | None:
-        """Return off only when every relevant body reports no activity.
+    def _assess_activity(self) -> tuple[bool | None, str, list[str]]:
+        """Return (state, reason, considered bodies) from one evaluation.
 
-        Include both the live BODY association and bodies selecting this heater:
-        HCOMBO can use HEATER=NULL, and shared heaters can be selected outside
-        their configured BODY list. Selection never confirms physical firing.
+        Off only when every relevant body reports no activity. Include both the
+        live BODY association and bodies selecting this heater: HCOMBO can use
+        HEATER=NULL, and shared heaters can be selected outside their configured
+        BODY list. Selection never confirms physical firing.
+
+        The reason codes explain an unknown state; they describe panel reports,
+        not physical equipment, and never turn unknown into on (#183).
         """
         if not self._bodies:
-            return None
+            return None, ACTIVITY_NO_BODY, []
         bodies = {
             body.objnam: body
             for body in self.coordinator.model.get_by_type(BODY_TYPE)
             if body.objnam in self._bodies
             or body[HEATER_ATTR] == self._pool_object.objnam
         }
+        considered = sorted(bodies)
         if not bodies or self._bodies - bodies.keys():
-            return None
+            return None, ACTIVITY_BODY_MISSING, considered
         for body in bodies.values():
             status = protocol_on_off(body[STATUS_ATTR])
             if status is False:
                 continue
             if status is None:
-                return None
+                return None, ACTIVITY_BODY_STATUS_UNKNOWN, considered
             htmode = body[HTMODE_ATTR]
             if (
                 not isinstance(htmode, str)
                 or not htmode.isascii()
                 or not htmode.isdecimal()
-                or htmode.strip("0")
             ):
-                return None
-        return False
+                return None, ACTIVITY_BODY_MALFORMED, considered
+            if htmode.strip("0"):
+                return None, ACTIVITY_SOURCE_UNVERIFIED, considered
+        return False, ACTIVITY_IDLE, considered
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return off only when every relevant body reports no activity."""
+        return self._assess_activity()[0]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Explain the state, so an unknown reading says why it is unknown."""
+        attributes = super().extra_state_attributes
+        _state, reason, considered = self._assess_activity()
+        attributes["activity_reason"] = reason
+        attributes["considered_bodies"] = considered
+        return attributes
 
     def isUpdated(self, updates: dict[str, dict[str, Any]]) -> bool:
         """Return true if the entity is updated by the updates from IntelliCenter.

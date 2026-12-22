@@ -79,13 +79,15 @@
           "keepalive_interval": "연결 유지 간격 (초)",
           "reconnect_delay": "초기 재연결 지연 (초)",
           "telemetry_enabled": "온도 및 염도 측정값 새로 고침",
-          "telemetry_interval": "새로 고침 간격(초)"
+          "telemetry_interval": "새로 고침 간격(초)",
+          "evidence_capture": "진단용 증거 기록(고급)"
         },
         "data_description": {
           "keepalive_interval": "연결을 유지하기 위해 연결 유지 쿼리를 보내는 빈도. 범위: 30-300초.",
           "reconnect_delay": "연결이 끊어진 후 재연결을 시도하기 전 초기 지연. 지수 백오프 사용. 범위: 10-120초.",
           "telemetry_enabled": "비활성화해도 푸시 업데이트는 계속되지만 측정값이 오래될 수 있습니다.",
-          "telemetry_interval": "30~900초. 주기적 새로 고침을 끄면 적용되지 않습니다."
+          "telemetry_interval": "30~900초. 주기적 새로 고침을 끄면 적용되지 않습니다.",
+          "evidence_capture": "기본값은 꺼짐입니다. 일정, 커버, 히터, 센서, 설정 및 원격 측정에 대한 타임스탬프 보고를 진단 다운로드용으로 메모리에 기록하고 읽기 전용 바디 HTSRC 필드를 구독합니다. 명령을 보내지 않습니다. docs/evidence-capture.md를 참조하세요."
         }
       }
     }
@@ -178,6 +180,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "IntelliCenter에 연결되어 있지 않아 아무것도 보내지 않았습니다. 연결이 복구된 후 다시 시도하세요."
+    },
+    "manual_priority_unconfirmed": {
+      "message": "연결 이후 패널이 이 개체의 수동 운전 우선순위 값(MANOVR ON 또는 OFF)을 보고하지 않아 아무것도 보내지 않았습니다. 보고를 기다린 후 다시 시도하세요."
+    },
+    "manual_priority_ambiguous": {
+      "message": "둘 이상의 IntelliCenter 개체가 수동 운전 우선순위를 보고하거나 이제 다른 개체가 보고하고 있어 아무것도 보내지 않았습니다. 패널 구성을 확인하고 통합을 다시 로드하세요."
+    },
+    "calibration_profile_unverified": {
+      "message": "펌웨어 {firmware}, 센서 유형 {subtype}, 패널 단위 {mode}에 대한 보정이 장치에서 검증되지 않아 아무것도 보내지 않았습니다."
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "센서가 정상 상태와 측정값을 보고하지 않아 아무것도 보내지 않았습니다. 센서 배선과 패널 상태를 확인하세요."
+    },
+    "calibration_readback_pending": {
+      "message": "연결 이후 패널이 이 센서의 유효한 저장 보정값(CALIB)을 보고하지 않아 아무것도 보내지 않았습니다. 값이 나타난 후 다시 시도하세요."
+    },
+    "calibration_readback_invalid": {
+      "message": "패널이 보고한 이 센서의 저장 보정값(CALIB)이 잘못되었거나 검증된 범위를 벗어나 아무것도 보내지 않았습니다. 패널에서 센서 보정을 확인하세요."
     }
   }
 }

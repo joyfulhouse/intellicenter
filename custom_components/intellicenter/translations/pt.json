@@ -79,13 +79,15 @@
           "keepalive_interval": "Intervalo de keepalive (segundos)",
           "reconnect_delay": "Atraso inicial de reconexão (segundos)",
           "telemetry_enabled": "Atualizar leituras de temperatura e salinidade",
-          "telemetry_interval": "Intervalo de atualização (segundos)"
+          "telemetry_interval": "Intervalo de atualização (segundos)",
+          "evidence_capture": "Registrar evidências para diagnósticos (avançado)"
         },
         "data_description": {
           "keepalive_interval": "Com que frequência enviar consultas keepalive para manter a conexão. Intervalo: 30-300 segundos.",
           "reconnect_delay": "Atraso inicial antes de tentar reconectar após uma perda de conexão. Usa backoff exponencial. Intervalo: 10-120 segundos.",
           "telemetry_enabled": "Quando desativado, as notificações continuam, mas as leituras podem ficar desatualizadas.",
-          "telemetry_interval": "30–900 segundos. Ignorado quando a atualização está desativada."
+          "telemetry_interval": "30–900 segundos. Ignorado quando a atualização está desativada.",
+          "evidence_capture": "Desativado por padrão. Registra na memória relatórios com data e hora de programações, coberturas, aquecedores, sensores, configurações e telemetria para o download de diagnósticos e assina o campo somente leitura HTSRC do corpo de água. Não envia comandos. Consulte docs/evidence-capture.md."
         }
       }
     }
@@ -178,6 +180,27 @@
     },
     "calibration_unconfirmed": {
       "message": "The calibration write was sent, but stored CALIB readback was not confirmed. Check the panel before retrying."
+    },
+    "panel_not_connected": {
+      "message": "O IntelliCenter não está conectado, então nada foi enviado. Aguarde a conexão voltar e tente novamente."
+    },
+    "manual_priority_unconfirmed": {
+      "message": "O painel não informou um valor reconhecido de prioridade de operação manual (MANOVR ON ou OFF) para este objeto desde a conexão, então nada foi enviado. Aguarde o painel informar e tente novamente."
+    },
+    "manual_priority_ambiguous": {
+      "message": "Mais de um objeto do IntelliCenter informa a prioridade de operação manual, ou ela agora é informada por outro objeto, então nada foi enviado. Verifique a configuração do painel e recarregue a integração."
+    },
+    "calibration_profile_unverified": {
+      "message": "A calibração não está verificada em dispositivo para o firmware {firmware}, o tipo de sensor {subtype} e as unidades do painel {mode}, então nada foi enviado."
+    },
+    "calibration_sensor_not_healthy": {
+      "message": "O sensor não informa um estado e uma leitura válidos, então nada foi enviado. Verifique a fiação do sensor e o estado do painel."
+    },
+    "calibration_readback_pending": {
+      "message": "O painel não informou uma calibração armazenada válida (CALIB) para este sensor desde a conexão, então nada foi enviado. Aguarde a leitura aparecer e tente novamente."
+    },
+    "calibration_readback_invalid": {
+      "message": "O painel informa uma calibração armazenada (CALIB) para este sensor que está malformada ou fora dos limites verificados, então nada foi enviado. Verifique a calibração do sensor no painel."
     }
   }
 }

@@ -457,6 +457,33 @@ async def test_diagnostics_later_reports_cannot_expose_owner(
     assert not [value for value in private if value in str(result)]
 
 
+@pytest.mark.parametrize("objtype", ["SYSTEM", "SYSTIM", "CIRCUIT", "SENSE"])
+@pytest.mark.parametrize("field", ["SUBTYP", "VER", "restriction_contexts"])
+@pytest.mark.parametrize("wrap", [dict, lambda value: [value]])
+async def test_diagnostics_redacts_data_nested_in_other_panel_fields(
+    hass: HomeAssistant, objtype: str, field: str, wrap
+) -> None:
+    """The library accepts nested data in fields that are exported separately."""
+    private = PERSONAL_VALUES | SYSTEM_PERSONAL_VALUES
+    model = PoolModel(DEFAULT_ATTRIBUTES_MAP)
+    model.add_object("X1", {"OBJTYP": objtype, "SNAME": "Kept"})
+    model.process_updates([{"objnam": "X1", "params": {field: wrap(private)}}])
+    entry = _create_mock_entry(hass, model)
+    system_info = MagicMock(sw_version=wrap(private), uses_metric=False)
+    with patch.object(
+        type(entry.runtime_data),
+        "system_info",
+        new_callable=PropertyMock,
+        return_value=system_info,
+        create=True,
+    ):
+        result = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert "error" not in result
+    assert not [value for value in private.values() if value in str(result)]
+    assert result["objects"][0]["properties"]["SNAME"] == "Kept"
+
+
 @pytest.mark.parametrize("key", ["attribute", "Attribute"])
 async def test_diagnostics_redacts_personal_fields_in_evidence_records(
     hass: HomeAssistant, pool_model_for_diagnostics: PoolModel, key: str

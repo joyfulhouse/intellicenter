@@ -71,12 +71,12 @@ PERSONAL_KEYS = frozenset(
     }
 )
 # On the system object these are the owner's name and state. A panel report can
-# replace an object's type, so they are masked in all raw panel data whatever the
-# type. Nothing needs them on equipment, whose friendly name is in SNAME.
-PANEL_PERSONAL_KEYS = PERSONAL_KEYS | {"name", "state"}
-# Diagnostics keys that hold raw panel fields. Elsewhere "state" can be this
-# integration's own output, such as a restriction context.
-PANEL_DATA_KEYS = frozenset({"properties", "fields"})
+# replace an object's type or nest data in an unexpected field, so they are masked
+# by default. Nothing needs them on equipment, whose friendly name is in SNAME.
+OWNER_KEYS = frozenset({"name", "state"})
+# The one section that uses such a key ("state") for this integration's own
+# output. It holds no raw panel fields.
+OWN_OUTPUT_SECTION = "restriction_contexts"
 
 
 def _fold(value: Any) -> str | None:
@@ -84,19 +84,19 @@ def _fold(value: Any) -> str | None:
     return value.casefold() if isinstance(value, str) else None
 
 
-def _redact_private(value: Any, *, panel_data: bool = False) -> Any:
+def _redact_private(value: Any, *, mask_owner: bool = True) -> Any:
     """Mask credentials and personal fields at any depth, in any key casing.
 
-    ``panel_data`` is true inside raw panel fields. Evidence records name their
-    field under ``attribute``, so their values are masked by that name.
+    Evidence records name their field under ``attribute``, so their values are
+    masked by that name.
     """
     if isinstance(value, (list, tuple)):
-        return [_redact_private(item, panel_data=panel_data) for item in value]
+        return [_redact_private(item, mask_owner=mask_owner) for item in value]
     if not isinstance(value, Mapping):
         return value
-    personal = PANEL_PERSONAL_KEYS if panel_data else PERSONAL_KEYS
+    personal = PERSONAL_KEYS | OWNER_KEYS if mask_owner else PERSONAL_KEYS
     personal_record = any(
-        _fold(key) == "attribute" and _fold(item) in PANEL_PERSONAL_KEYS
+        _fold(key) == "attribute" and _fold(item) in personal
         for key, item in value.items()
     )
 
@@ -112,10 +112,17 @@ def _redact_private(value: Any, *, panel_data: bool = False) -> Any:
         ):
             result[key] = REDACTED
         else:
-            result[key] = _redact_private(
-                item, panel_data=panel_data or folded in PANEL_DATA_KEYS
-            )
+            result[key] = _redact_private(item, mask_owner=mask_owner)
     return result
+
+
+def _redact(diagnostics_data: dict[str, Any]) -> dict[str, Any]:
+    """Return the download with everything private masked."""
+    private = {
+        section: _redact_private(content, mask_owner=section != OWN_OUTPUT_SECTION)
+        for section, content in diagnostics_data.items()
+    }
+    return dict(async_redact_data(private, TO_REDACT))
 
 
 def _cached_receipts(controller: Any) -> Callable[[str, str], Any] | None:
@@ -279,7 +286,7 @@ async def async_get_config_entry_diagnostics(
         )
         if coordinator is None:
             diagnostics_data["error"] = "Coordinator not found"
-            return dict(async_redact_data(_redact_private(diagnostics_data), TO_REDACT))
+            return _redact(diagnostics_data)
 
         controller = coordinator.controller
 
@@ -323,7 +330,7 @@ async def async_get_config_entry_diagnostics(
         diagnostics_data["object_count"] = len(objects)
         diagnostics_data["object_types"] = object_types
         diagnostics_data["objects"] = objects
-        diagnostics_data["restriction_contexts"] = {
+        diagnostics_data[OWN_OUTPUT_SECTION] = {
             obj.objnam: coordinator.restrictions.assess(
                 obj.objnam, connected=coordinator.connected
             ).as_dict()
@@ -333,7 +340,7 @@ async def async_get_config_entry_diagnostics(
         receipt_reader = _cached_receipts(controller)
         receipt_objects: dict[str, dict[str, Any]] = {}
         if receipt_reader is not None:
-            for target in diagnostics_data["restriction_contexts"]:
+            for target in diagnostics_data[OWN_OUTPUT_SECTION]:
                 for objnam, attributes in coordinator.restrictions.dependencies(
                     target
                 ).items():
@@ -360,7 +367,4 @@ async def async_get_config_entry_diagnostics(
         diagnostics_data["error"] = "Error collecting diagnostics"
 
     # Redact sensitive information before returning
-    result: dict[str, Any] = async_redact_data(
-        _redact_private(diagnostics_data), TO_REDACT
-    )
-    return result
+    return _redact(diagnostics_data)

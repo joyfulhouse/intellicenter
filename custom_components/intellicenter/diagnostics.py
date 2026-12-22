@@ -15,7 +15,6 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from pyintellicenter import (
     MODE_ATTR,
-    OBJTYP_ATTR,
     SYSTEM_TYPE,
     SYSTIM_TYPE,
     VER_ATTR,
@@ -28,7 +27,7 @@ from .advanced_settings import (
     manual_priority_supported,
 )
 from .const import CONF_EVIDENCE_CAPTURE
-from .coordinator import IntelliCenterCoordinator
+from .coordinator import DEFAULT_ATTRIBUTES_MAP, IntelliCenterCoordinator
 from .evidence import EVIDENCE_CATEGORIES, sanitize_value
 from .restrictions import supports_restriction_context
 from .sensor_calibration import (
@@ -72,32 +71,47 @@ PERSONAL_KEYS = frozenset(
         "locy",
     }
 )
-# The owner's name and state, but only on these objects. Elsewhere NAME and
-# STATE describe equipment.
-SYSTEM_PERSONAL_KEYS = frozenset({"name", "state"})
-SYSTEM_TYPES = frozenset({SYSTEM_TYPE, SYSTIM_TYPE})
+# The owner's name and state on system and clock objects. On equipment, NAME and
+# STATE describe the equipment.
+OWNER_KEYS = frozenset({"name", "state"})
+TYPE_KEYS = frozenset({"objtype", "objtyp"})
+EQUIPMENT_TYPES = frozenset(
+    objtype.casefold()
+    for objtype in DEFAULT_ATTRIBUTES_MAP
+    if objtype not in {SYSTEM_TYPE, SYSTIM_TYPE}
+)
 
 
-def _redact_private(value: Any, *, system: bool = False) -> Any:
+def _fold(value: Any) -> str | None:
+    """Return a string for case-insensitive comparison, or None."""
+    return value.casefold() if isinstance(value, str) else None
+
+
+def _redact_private(value: Any, *, owner: bool = False) -> Any:
     """Mask credentials and personal fields at any depth, in any key casing.
 
-    ``system`` is true inside a system or clock object. Evidence records name
-    their field under ``attribute``, so their values are masked by that name.
+    ``owner`` is true wherever NAME and STATE may describe the owner: inside any
+    object whose declared type is not recognized equipment. Panel data nested in
+    such an object cannot turn it off again. Evidence records name their field
+    under ``attribute``, so their values are masked by that name.
     """
     if isinstance(value, (list, tuple)):
-        return [_redact_private(item, system=system) for item in value]
+        return [_redact_private(item, owner=owner) for item in value]
     if not isinstance(value, Mapping):
         return value
-    objtype = value.get("objtype", value.get(OBJTYP_ATTR))
-    if isinstance(objtype, str):
-        system = objtype in SYSTEM_TYPES
-    personal = PERSONAL_KEYS | SYSTEM_PERSONAL_KEYS if system else PERSONAL_KEYS
-    attribute = value.get("attribute")
-    personal_record = isinstance(attribute, str) and attribute.casefold() in personal
+    owner = owner or any(
+        _fold(key) in TYPE_KEYS and _fold(item) not in EQUIPMENT_TYPES
+        for key, item in value.items()
+    )
+    personal = PERSONAL_KEYS | OWNER_KEYS if owner else PERSONAL_KEYS
+    personal_record = any(
+        _fold(key) == "attribute" and _fold(item) in personal
+        for key, item in value.items()
+    )
 
     result: dict[Any, Any] = {}
     for key, item in value.items():
-        folded = key.casefold() if isinstance(key, str) else None
+        folded = _fold(key)
         if folded in CREDENTIAL_KEYS or (
             item not in (None, "")
             and (
@@ -107,7 +121,7 @@ def _redact_private(value: Any, *, system: bool = False) -> Any:
         ):
             result[key] = REDACTED
         else:
-            result[key] = _redact_private(item, system=system)
+            result[key] = _redact_private(item, owner=owner)
     return result
 
 

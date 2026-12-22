@@ -98,7 +98,9 @@ In the whole diagnostics file, these are redacted:
 - the address, city, state, postal code, country and coordinates
 
 The `objects` section still includes the names you gave circuits, schedules and
-other equipment, because reports are hard to follow without them. Redaction goes
+other equipment, because reports are hard to follow without them. It also
+includes the system object's `SNAME`, an identifier that appears to be unique to
+your installation, so two files from the same panel can be linked. Redaction goes
 by field name, so it cannot catch personal details typed into another field,
 such as a circuit name. Check the file before you attach it to a public issue,
 and replace anything you do not want to share.

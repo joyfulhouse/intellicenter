@@ -389,8 +389,69 @@ async def test_diagnostics_redacts_nested_personal_fields(
     assert not [value for value in private if value in str(result)]
 
 
+@pytest.mark.parametrize(
+    "marker",
+    [
+        {"ObjTyp": "SYSTEM"},
+        {"OBJTYP": "system"},
+        {"ObjType": "Systim"},
+        {"OBJTYP": "SYSTEM", "objtype": None},
+        {"OBJTYP": "SYSTEM", "objtype": "PUMP"},
+        {"OBJTYP": None},
+        {"OBJTYP": 4},
+        {"OBJTYP": ""},
+        {"OBJTYP": "UNKNOWN"},
+    ],
+)
+async def test_diagnostics_redacts_owner_unless_type_is_known_equipment(
+    hass: HomeAssistant, pool_model_for_diagnostics: PoolModel, marker: dict
+) -> None:
+    """An unusual or unusable type must not expose the owner's name or state."""
+    params = {**marker, **SYSTEM_PERSONAL_VALUES}
+    pool_model_for_diagnostics.process_updates(
+        [{"objnam": "POOL1", "params": {"nested": [{"params": params}]}}]
+    )
+    entry = _create_mock_entry(hass, pool_model_for_diagnostics)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    private = SYSTEM_PERSONAL_VALUES.values()
+    assert not [value for value in private if value in str(result)]
+    pool = next(o for o in result["objects"] if o["objnam"] == "POOL1")
+    assert pool["properties"]["SNAME"] == "Pool"
+
+
+@pytest.mark.parametrize("objtype", ["SYSTEM", "SYSTIM"])
+@pytest.mark.parametrize(
+    "later",
+    [
+        {"objtype": "system"},
+        {"objtype": "PUMP"},
+        {"nested": {"OBJTYP": "PUMP", **SYSTEM_PERSONAL_VALUES}},
+        {"OBJTYP": None},
+        {"OBJTYP": 42},
+        {"OBJTYP": "systim"},
+    ],
+)
+async def test_diagnostics_later_reports_cannot_expose_owner(
+    hass: HomeAssistant, objtype: str, later: dict
+) -> None:
+    """A later report cannot turn redaction off for a system or clock object."""
+    model = PoolModel(DEFAULT_ATTRIBUTES_MAP)
+    model.add_object("SYS1", {"OBJTYP": objtype, "SNAME": "System"})
+    model.process_updates([{"objnam": "SYS1", "params": dict(SYSTEM_PERSONAL_VALUES)}])
+    model.process_updates([{"objnam": "SYS1", "params": later}])
+    entry = _create_mock_entry(hass, model)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    private = SYSTEM_PERSONAL_VALUES.values()
+    assert not [value for value in private if value in str(result)]
+
+
+@pytest.mark.parametrize("key", ["attribute", "Attribute"])
 async def test_diagnostics_redacts_personal_fields_in_evidence_records(
-    hass: HomeAssistant, pool_model_for_diagnostics: PoolModel
+    hass: HomeAssistant, pool_model_for_diagnostics: PoolModel, key: str
 ) -> None:
     """Timeline records name the field in a value, not in a key."""
     private = PERSONAL_VALUES | SYSTEM_PERSONAL_VALUES
@@ -399,7 +460,7 @@ async def test_diagnostics_redacts_personal_fields_in_evidence_records(
         return {
             "objnam": "X",
             "objtype": objtype,
-            "attribute": attribute,
+            key: attribute,
             "before": value,
             "after": value,
         }
@@ -410,8 +471,8 @@ async def test_diagnostics_redacts_personal_fields_in_evidence_records(
                 "SYS1": {
                     "objtype": "SYSTEM",
                     "fields": {
-                        key: {"value": value, "receipt": None}
-                        for key, value in private.items()
+                        name: {"value": value, "receipt": None}
+                        for name, value in private.items()
                     },
                 }
             }
@@ -419,7 +480,7 @@ async def test_diagnostics_redacts_personal_fields_in_evidence_records(
         "timeline": {
             "changes": {
                 "any": [
-                    *(change("SYSTEM", key, value) for key, value in private.items()),
+                    *(change("SYSTEM", name, value) for name, value in private.items()),
                     change("CIRCUIT", "STATUS", "ON"),
                 ]
             }
@@ -434,7 +495,7 @@ async def test_diagnostics_redacts_personal_fields_in_evidence_records(
 
     assert not [value for value in private.values() if value in str(result)]
     changes = result["evidence_capture"]["timeline"]["changes"]["any"]
-    assert [change["attribute"] for change in changes] == [*private, "STATUS"]
+    assert [change[key] for change in changes] == [*private, "STATUS"]
     assert {change["after"] for change in changes[:-1]} == {"**REDACTED**"}
     assert (changes[-1]["before"], changes[-1]["after"]) == ("ON", "ON")
 
@@ -448,6 +509,7 @@ async def test_diagnostics_keeps_equipment_names_and_states(
         [
             {"objnam": "P1", "params": {"OBJTYP": "PUMP", "SNAME": "Main Pump"}},
             {"objnam": "SCH1", "params": {"OBJTYP": "SCHED", "SNAME": "Morning"}},
+            {"objnam": "C1", "params": {"OBJTYP": "CIRCUIT", "SNAME": "Spa Jets"}},
         ]
     )
     model.process_updates(
@@ -458,7 +520,7 @@ async def test_diagnostics_keeps_equipment_names_and_states(
     result = await async_get_config_entry_diagnostics(hass, entry)
 
     names = {o["objnam"]: o["properties"]["SNAME"] for o in result["objects"]}
-    assert names == {"P1": "Main Pump", "SCH1": "Morning"}
+    assert names == {"P1": "Main Pump", "SCH1": "Morning", "C1": "Spa Jets"}
     pump = next(o for o in result["objects"] if o["objnam"] == "P1")["properties"]
     # An empty value identifies nobody and shows the field is unset.
     assert (pump["NAME"], pump["STATE"], pump["EMAIL"]) == ("P1", "RUN", "")

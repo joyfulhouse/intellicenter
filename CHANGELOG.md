@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.14.0b1] - 2026-12-21
+
 ### Added
 
 - Opt-in **evidence capture** (integration options, off by default). The
@@ -31,7 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unverified calibration profile, unhealthy sensor, missing stored CALIB
   readback, or a malformed or out-of-range stored CALIB). Previously these
   reported a generic command failure or "unavailable", although nothing had
-  been sent (#185, #186).
+  been sent. Home Assistant skips ordinary service calls to entities that are
+  already unavailable, so those calls do not show these messages (#185, #186).
+- Include the full GPL license in the downloadable integration ZIP.
+- Use pyintellicenter 0.4.0 for serialized telemetry reconciliation.
+- Document the Pentair app capability audit and the evidence required
+  before enabling schedule changes (#188, #218).
 
 ### Fixed
 
@@ -615,7 +622,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0b1...HEAD
+[3.14.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0b1
 [3.13.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...v3.13.2
 [3.13.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...v3.13.1
 [3.13.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0b1...v3.13.0

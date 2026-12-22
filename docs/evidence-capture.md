@@ -66,6 +66,9 @@ the app.
     `NULL` value. Each section keeps
     its newest 200 changes, and `changes_dropped` counts older ones that were
     discarded.
+    `MANOVR` is recorded for any object that reports it, because the object
+    that owns it is not established. Empty values and echoed key names are
+    skipped until that object first reports something else.
   - `connection_events`: `snapshot_started` (a new connection is being read),
     `transport_lost` (immediate), `connected` and `disconnected` (as shown in
     Home Assistant).
@@ -76,9 +79,14 @@ the app.
 
 ## Privacy
 
-The section uses object IDs (`SCH00`, `B1`) only. Names you typed (`SNAME`),
-the property name and the host are not recorded, and the rest of the download
-keeps its existing redaction. Values longer than 64 characters are truncated.
+The `evidence_capture` section uses object IDs (`SCH00`, `B1`) only. It does
+not record names you typed (`SNAME`), the property name or the host. Values
+longer than 64 characters are truncated.
+
+The rest of the diagnostics file is different. The property name, host and
+passwords are redacted, but the `objects` section includes the names you gave
+circuits, schedules and other equipment. Check the file before you attach it to
+a public issue, and replace any name you do not want to share.
 
 ## Subscription change while enabled
 

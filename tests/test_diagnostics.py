@@ -401,9 +401,11 @@ async def test_diagnostics_redacts_nested_personal_fields(
         {"OBJTYP": 4},
         {"OBJTYP": ""},
         {"OBJTYP": "UNKNOWN"},
+        {"OBJTYP": "PUMP"},
+        {},
     ],
 )
-async def test_diagnostics_redacts_owner_unless_type_is_known_equipment(
+async def test_diagnostics_redacts_owner_whatever_the_nested_type(
     hass: HomeAssistant, pool_model_for_diagnostics: PoolModel, marker: dict
 ) -> None:
     """An unusual or unusable type must not expose the owner's name or state."""
@@ -431,6 +433,12 @@ async def test_diagnostics_redacts_owner_unless_type_is_known_equipment(
         {"OBJTYP": None},
         {"OBJTYP": 42},
         {"OBJTYP": "systim"},
+        # The library replaces the object's type and keeps its other fields.
+        {"OBJTYP": "PUMP"},
+        {"OBJTYP": "pump"},
+        {"OBJTYP": "SCHED"},
+        {"OBJTYP": "CIRCUIT"},
+        {"OBJTYP": "BODY"},
     ],
 )
 async def test_diagnostics_later_reports_cannot_expose_owner(
@@ -500,27 +508,31 @@ async def test_diagnostics_redacts_personal_fields_in_evidence_records(
     assert (changes[-1]["before"], changes[-1]["after"]) == ("ON", "ON")
 
 
-async def test_diagnostics_keeps_equipment_names_and_states(
+async def test_diagnostics_keeps_equipment_names_and_restriction_state(
     hass: HomeAssistant,
 ) -> None:
-    """NAME and STATE are personal only on the system and clock objects."""
+    """Friendly names stay, and so does this integration's own ``state`` output."""
     model = PoolModel(DEFAULT_ATTRIBUTES_MAP)
+    names = {"P1": "Main Pump", "SCH1": "Morning", "C1": "Spa Jets"}
+    types = {"P1": "PUMP", "SCH1": "SCHED", "C1": "CIRCUIT"}
     model.add_objects(
         [
-            {"objnam": "P1", "params": {"OBJTYP": "PUMP", "SNAME": "Main Pump"}},
-            {"objnam": "SCH1", "params": {"OBJTYP": "SCHED", "SNAME": "Morning"}},
-            {"objnam": "C1", "params": {"OBJTYP": "CIRCUIT", "SNAME": "Spa Jets"}},
+            {"objnam": objnam, "params": {"OBJTYP": types[objnam], "SNAME": name}}
+            for objnam, name in names.items()
         ]
     )
     model.process_updates(
-        [{"objnam": "P1", "params": {"NAME": "P1", "STATE": "RUN", "EMAIL": ""}}]
+        [{"objnam": "P1", "params": {"NAME": "P1", "RPM": "2400", "EMAIL": ""}}]
     )
     entry = _create_mock_entry(hass, model)
 
     result = await async_get_config_entry_diagnostics(hass, entry)
 
-    names = {o["objnam"]: o["properties"]["SNAME"] for o in result["objects"]}
-    assert names == {"P1": "Main Pump", "SCH1": "Morning", "C1": "Spa Jets"}
-    pump = next(o for o in result["objects"] if o["objnam"] == "P1")["properties"]
-    # An empty value identifies nobody and shows the field is unset.
-    assert (pump["NAME"], pump["STATE"], pump["EMAIL"]) == ("P1", "RUN", "")
+    objects = {o["objnam"]: o["properties"] for o in result["objects"]}
+    assert {objnam: fields["SNAME"] for objnam, fields in objects.items()} == names
+    # NAME is masked on every type. An empty value shows the field is unset.
+    assert objects["P1"]["NAME"] == "**REDACTED**"
+    assert (objects["P1"]["RPM"], objects["P1"]["EMAIL"]) == ("2400", "")
+    assert set(result["restriction_contexts"]) == {"P1", "C1"}
+    for context in result["restriction_contexts"].values():
+        assert context["state"] in {"active", "unknown", "clear"}

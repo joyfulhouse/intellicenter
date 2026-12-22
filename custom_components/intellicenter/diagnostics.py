@@ -16,7 +16,6 @@ from homeassistant.core import HomeAssistant
 from pyintellicenter import (
     MODE_ATTR,
     SYSTEM_TYPE,
-    SYSTIM_TYPE,
     VER_ATTR,
 )
 
@@ -27,7 +26,7 @@ from .advanced_settings import (
     manual_priority_supported,
 )
 from .const import CONF_EVIDENCE_CAPTURE
-from .coordinator import DEFAULT_ATTRIBUTES_MAP, IntelliCenterCoordinator
+from .coordinator import IntelliCenterCoordinator
 from .evidence import EVIDENCE_CATEGORIES, sanitize_value
 from .restrictions import supports_restriction_context
 from .sensor_calibration import (
@@ -71,15 +70,13 @@ PERSONAL_KEYS = frozenset(
         "locy",
     }
 )
-# The owner's name and state on system and clock objects. On equipment, NAME and
-# STATE describe the equipment.
-OWNER_KEYS = frozenset({"name", "state"})
-TYPE_KEYS = frozenset({"objtype", "objtyp"})
-EQUIPMENT_TYPES = frozenset(
-    objtype.casefold()
-    for objtype in DEFAULT_ATTRIBUTES_MAP
-    if objtype not in {SYSTEM_TYPE, SYSTIM_TYPE}
-)
+# On the system object these are the owner's name and state. A panel report can
+# replace an object's type, so they are masked in all raw panel data whatever the
+# type. Nothing needs them on equipment, whose friendly name is in SNAME.
+PANEL_PERSONAL_KEYS = PERSONAL_KEYS | {"name", "state"}
+# Diagnostics keys that hold raw panel fields. Elsewhere "state" can be this
+# integration's own output, such as a restriction context.
+PANEL_DATA_KEYS = frozenset({"properties", "fields"})
 
 
 def _fold(value: Any) -> str | None:
@@ -87,25 +84,19 @@ def _fold(value: Any) -> str | None:
     return value.casefold() if isinstance(value, str) else None
 
 
-def _redact_private(value: Any, *, owner: bool = False) -> Any:
+def _redact_private(value: Any, *, panel_data: bool = False) -> Any:
     """Mask credentials and personal fields at any depth, in any key casing.
 
-    ``owner`` is true wherever NAME and STATE may describe the owner: inside any
-    object whose declared type is not recognized equipment. Panel data nested in
-    such an object cannot turn it off again. Evidence records name their field
-    under ``attribute``, so their values are masked by that name.
+    ``panel_data`` is true inside raw panel fields. Evidence records name their
+    field under ``attribute``, so their values are masked by that name.
     """
     if isinstance(value, (list, tuple)):
-        return [_redact_private(item, owner=owner) for item in value]
+        return [_redact_private(item, panel_data=panel_data) for item in value]
     if not isinstance(value, Mapping):
         return value
-    owner = owner or any(
-        _fold(key) in TYPE_KEYS and _fold(item) not in EQUIPMENT_TYPES
-        for key, item in value.items()
-    )
-    personal = PERSONAL_KEYS | OWNER_KEYS if owner else PERSONAL_KEYS
+    personal = PANEL_PERSONAL_KEYS if panel_data else PERSONAL_KEYS
     personal_record = any(
-        _fold(key) == "attribute" and _fold(item) in personal
+        _fold(key) == "attribute" and _fold(item) in PANEL_PERSONAL_KEYS
         for key, item in value.items()
     )
 
@@ -121,7 +112,9 @@ def _redact_private(value: Any, *, owner: bool = False) -> Any:
         ):
             result[key] = REDACTED
         else:
-            result[key] = _redact_private(item, owner=owner)
+            result[key] = _redact_private(
+                item, panel_data=panel_data or folded in PANEL_DATA_KEYS
+            )
     return result
 
 

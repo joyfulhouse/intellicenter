@@ -22,6 +22,7 @@ Technical documentation for developers working on the Pentair IntelliCenter Home
 | [stored-history.md](./stored-history.md) | Stored history evidence dependency and HA statistics ingestion assessment |
 | [intelliblue.md](./intelliblue.md) | Purifier delivery gates, existing diagnostics and library dependencies |
 | [fdr-event-diagnostics.md](./fdr-event-diagnostics.md) | FDR/FDP diagnostics, evidence limits and HA delivery dependencies |
+| [evidence-capture.md](./evidence-capture.md) | Opt-in diagnostics capture of the panel reports open issues need |
 | [VALIDATION.md](./VALIDATION.md) | Manual validation procedures |
 | [QUALITY_SCALE_COMPLIANCE.md](./QUALITY_SCALE_COMPLIANCE.md) | Home Assistant quality scale compliance |
 | [valve-control-implementation.md](./valve-control-implementation.md) | Valve control protocol notes and reference |

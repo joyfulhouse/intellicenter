@@ -122,20 +122,34 @@ def _connected_sensor(
     )
 
 
+def calibration_control_status(
+    coordinator: IntelliCenterCoordinator, sensor: PoolObject
+) -> tuple[str, tuple[str, str, str] | None]:
+    """Explain whether a sensor qualifies for a calibration control, and why not.
+
+    Returns a stable reason code and the (firmware, subtype, MODE) profile key
+    that was looked up, so diagnostics can show exactly which evidence is missing.
+    """
+    if sensor.objtype != SENSE_TYPE or CALIB_ATTR not in sensor.attribute_keys:
+        return "calib_not_reported", None
+    key = _support_key(coordinator, sensor)
+    if key is None:
+        return "unsupported_sensor_or_panel_unit", None
+    if key not in CALIBRATION_SUPPORT:
+        return "no_verified_profile", key
+    if not _connected_sensor(coordinator, sensor):
+        return "sensor_not_healthy", key
+    return "eligible", key
+
+
 def build_calibration_entities(
     coordinator: IntelliCenterCoordinator, candidates: Iterable[PoolObject]
 ) -> list[SensorCalibrationNumber]:
     """Discover distinct supported physical channels, independent of body order."""
     numbers: dict[str, SensorCalibrationNumber] = {}
     for sensor in candidates:
-        if sensor.objtype != SENSE_TYPE or CALIB_ATTR not in sensor.attribute_keys:
-            continue
-        key = _support_key(coordinator, sensor)
-        if (
-            key is None
-            or key not in CALIBRATION_SUPPORT
-            or not _connected_sensor(coordinator, sensor)
-        ):
+        status, key = calibration_control_status(coordinator, sensor)
+        if status != "eligible" or key is None:
             continue
         numbers[sensor.objnam] = SensorCalibrationNumber(coordinator, sensor, key)
     return list(numbers.values())

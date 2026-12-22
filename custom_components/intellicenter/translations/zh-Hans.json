@@ -79,13 +79,15 @@
           "keepalive_interval": "保活间隔（秒）",
           "reconnect_delay": "初始重连延迟（秒）",
           "telemetry_enabled": "刷新温度和盐度读数",
-          "telemetry_interval": "刷新间隔（秒）"
+          "telemetry_interval": "刷新间隔（秒）",
+          "evidence_capture": "记录诊断证据（高级）"
         },
         "data_description": {
           "keepalive_interval": "发送保活查询以维持连接的频率。范围：30-300 秒。",
           "reconnect_delay": "连接丢失后尝试重连前的初始延迟。使用指数退避。范围：10-120 秒。",
           "telemetry_enabled": "关闭后仍会接收推送更新，但读数可能过时。",
-          "telemetry_interval": "30–900 秒。关闭定期刷新时忽略此设置。"
+          "telemetry_interval": "30–900 秒。关闭定期刷新时忽略此设置。",
+          "evidence_capture": "默认关闭。在内存中记录日程、泳池盖、加热器、传感器、设置和遥测的带时间戳报告，供下载诊断信息使用，并订阅只读的水体 HTSRC 字段。不发送任何命令。请参阅 docs/evidence-capture.md。"
         }
       }
     }

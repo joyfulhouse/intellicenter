@@ -318,3 +318,147 @@ async def test_diagnostics_omits_sensitive_exception_text(
 
     assert result["error"] == "Error collecting diagnostics"
     assert "synthetic-access-secret" not in str(result)
+
+
+PERSONAL_VALUES = {
+    "ADDRESS": "1 Synthetic Street",
+    "CITY": "Synthetic City",
+    "ZIP": "00000-SYN",
+    "COUNTRY": "Synthetic Country",
+    "EMAIL": "first@synthetic.invalid",
+    "EMAIL2": "second@synthetic.invalid",
+    "PHONE": "synthetic-phone-1",
+    "PHONE2": "synthetic-phone-2",
+    "LOCX": "-111.222333",
+    "LOCY": "44.555666",
+}
+SYSTEM_PERSONAL_VALUES = {"NAME": "Synthetic Owner", "STATE": "Synthetic State"}
+
+
+@pytest.mark.parametrize("objtype", ["SYSTEM", "SYSTIM"])
+async def test_diagnostics_redacts_unrequested_personal_fields(
+    hass: HomeAssistant, objtype: str
+) -> None:
+    """The model keeps any field a panel sends, so each must be redacted."""
+    model = PoolModel(DEFAULT_ATTRIBUTES_MAP)
+    model.add_object("SYS1", {"OBJTYP": objtype, "SNAME": "System", "VER": "1.064"})
+    private = PERSONAL_VALUES | SYSTEM_PERSONAL_VALUES
+    # None of these are requested; deliver them as an unsolicited push.
+    model.process_updates([{"objnam": "SYS1", "params": dict(private)}])
+    entry = _create_mock_entry(hass, model)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    (obj,) = result["objects"]
+    assert {key: obj["properties"][key] for key in private} == dict.fromkeys(
+        private, "**REDACTED**"
+    )
+    assert not [value for value in private.values() if value in str(result)]
+    assert obj["properties"]["VER"] == "1.064"
+    # Only the download is redacted, not the live model.
+    system = model["SYS1"]
+    assert system is not None
+    assert system["EMAIL"] == PERSONAL_VALUES["EMAIL"]
+
+
+@pytest.mark.parametrize("change_case", [str.upper, str.lower, str.title])
+async def test_diagnostics_redacts_nested_personal_fields(
+    hass: HomeAssistant, pool_model_for_diagnostics: PoolModel, change_case
+) -> None:
+    """Personal fields are redacted at any depth, in any key casing."""
+    contact = {change_case(key): value for key, value in PERSONAL_VALUES.items()}
+    owner = {change_case(key): value for key, value in SYSTEM_PERSONAL_VALUES.items()}
+    pool_model_for_diagnostics.process_updates(
+        [
+            {
+                "objnam": "POOL1",
+                "params": {
+                    "nested": [
+                        ({"deep": contact},),
+                        {"objnam": "X", "params": {"OBJTYP": "SYSTEM", **owner}},
+                    ]
+                },
+            }
+        ]
+    )
+    entry = _create_mock_entry(hass, pool_model_for_diagnostics)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    private = [*PERSONAL_VALUES.values(), *SYSTEM_PERSONAL_VALUES.values()]
+    assert not [value for value in private if value in str(result)]
+
+
+async def test_diagnostics_redacts_personal_fields_in_evidence_records(
+    hass: HomeAssistant, pool_model_for_diagnostics: PoolModel
+) -> None:
+    """Timeline records name the field in a value, not in a key."""
+    private = PERSONAL_VALUES | SYSTEM_PERSONAL_VALUES
+
+    def change(objtype: str, attribute: str, value: str) -> dict:
+        return {
+            "objnam": "X",
+            "objtype": objtype,
+            "attribute": attribute,
+            "before": value,
+            "after": value,
+        }
+
+    evidence = {
+        "snapshot": {
+            "any": {
+                "SYS1": {
+                    "objtype": "SYSTEM",
+                    "fields": {
+                        key: {"value": value, "receipt": None}
+                        for key, value in private.items()
+                    },
+                }
+            }
+        },
+        "timeline": {
+            "changes": {
+                "any": [
+                    *(change("SYSTEM", key, value) for key, value in private.items()),
+                    change("CIRCUIT", "STATUS", "ON"),
+                ]
+            }
+        },
+    }
+    entry = _create_mock_entry(hass, pool_model_for_diagnostics)
+    with patch(
+        "custom_components.intellicenter.diagnostics._evidence_capture",
+        return_value=evidence,
+    ):
+        result = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert not [value for value in private.values() if value in str(result)]
+    changes = result["evidence_capture"]["timeline"]["changes"]["any"]
+    assert [change["attribute"] for change in changes] == [*private, "STATUS"]
+    assert {change["after"] for change in changes[:-1]} == {"**REDACTED**"}
+    assert (changes[-1]["before"], changes[-1]["after"]) == ("ON", "ON")
+
+
+async def test_diagnostics_keeps_equipment_names_and_states(
+    hass: HomeAssistant,
+) -> None:
+    """NAME and STATE are personal only on the system and clock objects."""
+    model = PoolModel(DEFAULT_ATTRIBUTES_MAP)
+    model.add_objects(
+        [
+            {"objnam": "P1", "params": {"OBJTYP": "PUMP", "SNAME": "Main Pump"}},
+            {"objnam": "SCH1", "params": {"OBJTYP": "SCHED", "SNAME": "Morning"}},
+        ]
+    )
+    model.process_updates(
+        [{"objnam": "P1", "params": {"NAME": "P1", "STATE": "RUN", "EMAIL": ""}}]
+    )
+    entry = _create_mock_entry(hass, model)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    names = {o["objnam"]: o["properties"]["SNAME"] for o in result["objects"]}
+    assert names == {"P1": "Main Pump", "SCH1": "Morning"}
+    pump = next(o for o in result["objects"] if o["objnam"] == "P1")["properties"]
+    # An empty value identifies nobody and shows the field is unset.
+    assert (pump["NAME"], pump["STATE"], pump["EMAIL"]) == ("P1", "RUN", "")

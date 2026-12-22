@@ -185,7 +185,7 @@
       "message": "IntelliCenter 未连接，因此未发送任何内容。请等待连接恢复后重试。"
     },
     "manual_priority_unconfirmed": {
-      "message": "连接后面板尚未报告此对象可识别的手动运行优先级值（MANOVR ON 或 OFF），因此未发送任何内容。请等待面板报告后重试。"
+      "message": "此对象目前没有可识别的手动运行优先级值（MANOVR ON 或 OFF），因此未发送任何内容。请等待面板报告后重试。"
     },
     "manual_priority_ambiguous": {
       "message": "有多个 IntelliCenter 对象报告手动运行优先级，或现在由其他对象报告，因此未发送任何内容。请检查面板配置并重新加载集成。"
@@ -200,7 +200,7 @@
       "message": "连接后面板尚未报告此传感器有效的已存储校准值（CALIB），因此未发送任何内容。请等待读数出现后重试。"
     },
     "calibration_readback_invalid": {
-      "message": "面板报告的此传感器已存储校准值（CALIB）格式错误或超出已验证范围，因此未发送任何内容。请在面板上检查传感器校准。"
+      "message": "面板最近一次报告的此传感器已存储校准值（CALIB）格式错误或超出已验证范围，因此未发送任何内容。请在面板上检查传感器校准。"
     }
   }
 }

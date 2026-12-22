@@ -1,7 +1,8 @@
 """Diagnostics support for Intellicenter.
 
 This module provides diagnostic information for troubleshooting the integration.
-Sensitive data like IP addresses are automatically redacted.
+IP addresses, credentials and owner contact or location details are redacted.
+Equipment names are kept, because reports are hard to follow without them.
 """
 
 from __future__ import annotations
@@ -12,7 +13,11 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
-from pyintellicenter import MODE_ATTR, SYSTEM_TYPE, VER_ATTR
+from pyintellicenter import (
+    MODE_ATTR,
+    SYSTEM_TYPE,
+    VER_ATTR,
+)
 
 from . import IntelliCenterConfigEntry, telemetry_options
 from .advanced_settings import (
@@ -45,21 +50,79 @@ TO_REDACT = {
 }
 
 
-def _redact_credentials(value: Any) -> Any:
-    """Mask permission credentials regardless of key casing or empty values."""
-    if isinstance(value, Mapping):
-        return {
-            key: (
-                "**REDACTED**"
-                if isinstance(key, str)
-                and key.casefold() in {"passwrd", "password", "passcode"}
-                else _redact_credentials(item)
-            )
-            for key, item in value.items()
-        }
+REDACTED = "**REDACTED**"
+# Masked even when empty: whether a passcode is set is itself sensitive.
+CREDENTIAL_KEYS = frozenset({"passwrd", "password", "passcode"})
+# Owner contact and location fields pyintellicenter documents for the panel.
+# The integration requests none of them, but the model keeps any field a panel
+# sends. Compared case-insensitively.
+PERSONAL_KEYS = frozenset(
+    {
+        "address",
+        "city",
+        "zip",
+        "country",
+        "email",
+        "email2",
+        "phone",
+        "phone2",
+        "locx",
+        "locy",
+    }
+)
+# On the system object these are the owner's name and state. A panel report can
+# replace an object's type or nest data in an unexpected field, so they are masked
+# by default. Nothing needs them on equipment, whose friendly name is in SNAME.
+OWNER_KEYS = frozenset({"name", "state"})
+# The one section that uses such a key ("state") for this integration's own
+# output. It holds no raw panel fields.
+OWN_OUTPUT_SECTION = "restriction_contexts"
+
+
+def _fold(value: Any) -> str | None:
+    """Return a string for case-insensitive comparison, or None."""
+    return value.casefold() if isinstance(value, str) else None
+
+
+def _redact_private(value: Any, *, mask_owner: bool = True) -> Any:
+    """Mask credentials and personal fields at any depth, in any key casing.
+
+    Evidence records name their field under ``attribute``, so their values are
+    masked by that name.
+    """
     if isinstance(value, (list, tuple)):
-        return [_redact_credentials(item) for item in value]
-    return value
+        return [_redact_private(item, mask_owner=mask_owner) for item in value]
+    if not isinstance(value, Mapping):
+        return value
+    personal = PERSONAL_KEYS | OWNER_KEYS if mask_owner else PERSONAL_KEYS
+    personal_record = any(
+        _fold(key) == "attribute" and _fold(item) in personal
+        for key, item in value.items()
+    )
+
+    result: dict[Any, Any] = {}
+    for key, item in value.items():
+        folded = _fold(key)
+        if folded in CREDENTIAL_KEYS or (
+            item not in (None, "")
+            and (
+                folded in personal
+                or (personal_record and folded in {"before", "after"})
+            )
+        ):
+            result[key] = REDACTED
+        else:
+            result[key] = _redact_private(item, mask_owner=mask_owner)
+    return result
+
+
+def _redact(diagnostics_data: dict[str, Any]) -> dict[str, Any]:
+    """Return the download with everything private masked."""
+    private = {
+        section: _redact_private(content, mask_owner=section != OWN_OUTPUT_SECTION)
+        for section, content in diagnostics_data.items()
+    }
+    return dict(async_redact_data(private, TO_REDACT))
 
 
 def _cached_receipts(controller: Any) -> Callable[[str, str], Any] | None:
@@ -223,9 +286,7 @@ async def async_get_config_entry_diagnostics(
         )
         if coordinator is None:
             diagnostics_data["error"] = "Coordinator not found"
-            return dict(
-                async_redact_data(_redact_credentials(diagnostics_data), TO_REDACT)
-            )
+            return _redact(diagnostics_data)
 
         controller = coordinator.controller
 
@@ -269,7 +330,7 @@ async def async_get_config_entry_diagnostics(
         diagnostics_data["object_count"] = len(objects)
         diagnostics_data["object_types"] = object_types
         diagnostics_data["objects"] = objects
-        diagnostics_data["restriction_contexts"] = {
+        diagnostics_data[OWN_OUTPUT_SECTION] = {
             obj.objnam: coordinator.restrictions.assess(
                 obj.objnam, connected=coordinator.connected
             ).as_dict()
@@ -279,7 +340,7 @@ async def async_get_config_entry_diagnostics(
         receipt_reader = _cached_receipts(controller)
         receipt_objects: dict[str, dict[str, Any]] = {}
         if receipt_reader is not None:
-            for target in diagnostics_data["restriction_contexts"]:
+            for target in diagnostics_data[OWN_OUTPUT_SECTION]:
                 for objnam, attributes in coordinator.restrictions.dependencies(
                     target
                 ).items():
@@ -306,7 +367,4 @@ async def async_get_config_entry_diagnostics(
         diagnostics_data["error"] = "Error collecting diagnostics"
 
     # Redact sensitive information before returning
-    result: dict[str, Any] = async_redact_data(
-        _redact_credentials(diagnostics_data), TO_REDACT
-    )
-    return result
+    return _redact(diagnostics_data)

@@ -191,7 +191,7 @@
       "message": "IntelliCenter is not connected, so nothing was sent. Wait for the connection to return and try again."
     },
     "manual_priority_unconfirmed": {
-      "message": "The panel has not reported a recognized manual operation priority value (MANOVR ON or OFF) for this object since it connected, so nothing was sent. Wait for the panel to report it and try again."
+      "message": "No recognized manual operation priority value (MANOVR ON or OFF) is currently available for this object, so nothing was sent. Wait for the panel to report one and try again."
     },
     "manual_priority_ambiguous": {
       "message": "More than one IntelliCenter object reports manual operation priority, or it is now reported by a different object, so nothing was sent. Check the panel configuration and reload the integration."
@@ -206,7 +206,7 @@
       "message": "The panel has not reported a valid stored calibration (CALIB) for this sensor since it connected, so nothing was sent. Wait for the reading to appear and try again."
     },
     "calibration_readback_invalid": {
-      "message": "The panel reports a stored calibration (CALIB) for this sensor that is malformed or outside the verified limits, so nothing was sent. Check the sensor calibration on the panel."
+      "message": "The last stored calibration (CALIB) the panel reported for this sensor is malformed or outside the verified limits, so nothing was sent. Check the sensor calibration on the panel."
     }
   }
 }

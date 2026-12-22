@@ -185,7 +185,7 @@
       "message": "IntelliCenter non è connesso, quindi non è stato inviato nulla. Attendi il ripristino della connessione e riprova."
     },
     "manual_priority_unconfirmed": {
-      "message": "Il pannello non ha segnalato un valore riconosciuto di priorità di funzionamento manuale (MANOVR ON o OFF) per questo oggetto dalla connessione, quindi non è stato inviato nulla. Attendi la segnalazione e riprova."
+      "message": "Al momento non è disponibile un valore riconosciuto di priorità di funzionamento manuale (MANOVR ON o OFF) per questo oggetto, quindi non è stato inviato nulla. Attendi che il pannello ne segnali uno e riprova."
     },
     "manual_priority_ambiguous": {
       "message": "Più di un oggetto IntelliCenter segnala la priorità di funzionamento manuale, oppure ora la segnala un altro oggetto, quindi non è stato inviato nulla. Controlla la configurazione del pannello e ricarica l'integrazione."
@@ -200,7 +200,7 @@
       "message": "Il pannello non ha segnalato una calibrazione memorizzata valida (CALIB) per questo sensore dalla connessione, quindi non è stato inviato nulla. Attendi la lettura e riprova."
     },
     "calibration_readback_invalid": {
-      "message": "Il pannello segnala per questo sensore una calibrazione memorizzata (CALIB) non valida o fuori dai limiti verificati, quindi non è stato inviato nulla. Controlla la calibrazione del sensore sul pannello."
+      "message": "L'ultima calibrazione memorizzata (CALIB) segnalata dal pannello per questo sensore non è valida o è fuori dai limiti verificati, quindi non è stato inviato nulla. Controlla la calibrazione del sensore sul pannello."
     }
   }
 }

@@ -17,6 +17,10 @@ a single diagnostics download instead of hand-collected logs.
 
 - It sends no commands to the panel. Every write path stays exactly as gated
   as before.
+- It does not see every message. Panel messages that arrive almost together are
+  merged before they are recorded, keeping the newest value of each field. A
+  brief change can be missed, and several receipts can count as one. Leave about
+  a minute between changes while you capture.
 - It interprets nothing. A recorded value is what the panel reported, not proof
   of physical equipment state (a burner firing, a cover moving, a schedule
   actually running).
@@ -66,9 +70,12 @@ the app.
     `NULL` value. Each section keeps
     its newest 200 changes, and `changes_dropped` counts older ones that were
     discarded.
-    `MANOVR` is recorded for any object that reports it, because the object
-    that owns it is not established. Empty values and echoed key names are
-    skipped until that object first reports something else.
+    `MANOVR` is recorded for any object the integration tracks, because the
+    object that owns it is not established. Empty values and echoed key names
+    are skipped until that object first reports something else. The `snapshot`
+    lists `MANOVR` only for system and clock objects;
+    `advanced_settings_readback` has it for every tracked object that reported
+    it.
   - `connection_events`: `snapshot_started` (a new connection is being read),
     `transport_lost` (immediate), `connected` and `disconnected` (as shown in
     Home Assistant).
@@ -80,21 +87,35 @@ the app.
 ## Privacy
 
 The `evidence_capture` section uses object IDs (`SCH00`, `B1`) only. It does
-not record names you typed (`SNAME`), the property name or the host. Values
-longer than 64 characters are truncated.
+not record names you typed (`SNAME`), the property name or the host. Recorded
+field values longer than 64 characters are truncated. The calibration
+`profile_key` is shown in full.
 
-The rest of the diagnostics file is different. The property name, host and
-passwords are redacted, but the `objects` section includes the names you gave
-circuits, schedules and other equipment. Check the file before you attach it to
-a public issue, and replace any name you do not want to share.
+In the whole diagnostics file, these are redacted:
+
+- the host, the property name and passwords
+- the owner's name, email addresses and phone numbers
+- the address, city, state, postal code, country and coordinates
+
+The panel fields `NAME` and `STATE` are redacted on every object, because a
+panel can use them for the owner. Friendly names are in `SNAME`.
+
+The `objects` section still includes the names you gave circuits, schedules and
+other equipment, because reports are hard to follow without them. It also
+includes the system object's `SNAME`, an identifier that appears to be unique to
+your installation, so two files from the same panel can be linked. Redaction goes
+by field name, so it cannot catch personal details typed into another field,
+such as a circuit name. Check the file before you attach it to a public issue,
+and replace anything you do not want to share.
 
 ## Subscription change while enabled
 
 With the option on, the integration also subscribes to the body `HTSRC` field.
 The Pentair app requests this field (static app analysis in #189), and one
 panel has returned it ([pyintellicenter #15](https://github.com/joyfulhouse/pyintellicenter/issues/15#issuecomment-3779171689)).
-Its meaning is not established, so no entity reads it; it appears only in this
-section. With the option off, the subscription is unchanged.
+Its meaning is not established, so no entity reads it. It appears only in
+diagnostics: in this section and among the body's properties under `objects`.
+With the option off, the subscription is unchanged.
 
 What a panel returns for `HTSRC` on firmware that does not support it is not
 verified. IntelliCenter commonly echoes the key name (`"HTSRC"`) as the value

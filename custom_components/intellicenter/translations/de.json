@@ -185,7 +185,7 @@
       "message": "IntelliCenter ist nicht verbunden, daher wurde nichts gesendet. Warten Sie, bis die Verbindung wiederhergestellt ist, und versuchen Sie es erneut."
     },
     "manual_priority_unconfirmed": {
-      "message": "Das Panel hat seit dem Verbinden keinen gültigen Wert für die manuelle Betriebspriorität (MANOVR ON oder OFF) für dieses Objekt gemeldet, daher wurde nichts gesendet. Warten Sie auf die Meldung und versuchen Sie es erneut."
+      "message": "Für dieses Objekt liegt derzeit kein gültiger Wert für die manuelle Betriebspriorität (MANOVR ON oder OFF) vor, daher wurde nichts gesendet. Warten Sie, bis das Panel einen meldet, und versuchen Sie es erneut."
     },
     "manual_priority_ambiguous": {
       "message": "Mehr als ein IntelliCenter-Objekt meldet die manuelle Betriebspriorität oder sie wird jetzt von einem anderen Objekt gemeldet, daher wurde nichts gesendet. Prüfen Sie die Panel-Konfiguration und laden Sie die Integration neu."
@@ -200,7 +200,7 @@
       "message": "Das Panel hat seit dem Verbinden keine gültige gespeicherte Kalibrierung (CALIB) für diesen Sensor gemeldet, daher wurde nichts gesendet. Warten Sie auf den Wert und versuchen Sie es erneut."
     },
     "calibration_readback_invalid": {
-      "message": "Das Panel meldet für diesen Sensor eine gespeicherte Kalibrierung (CALIB), die fehlerhaft ist oder außerhalb der verifizierten Grenzen liegt, daher wurde nichts gesendet. Prüfen Sie die Sensorkalibrierung am Panel."
+      "message": "Die zuletzt vom Panel für diesen Sensor gemeldete gespeicherte Kalibrierung (CALIB) ist fehlerhaft oder liegt außerhalb der verifizierten Grenzen, daher wurde nichts gesendet. Prüfen Sie die Sensorkalibrierung am Panel."
     }
   }
 }

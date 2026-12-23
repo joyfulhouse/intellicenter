@@ -481,7 +481,31 @@ async def test_diagnostics_redacts_data_nested_in_other_panel_fields(
 
     assert "error" not in result
     assert not [value for value in private.values() if value in str(result)]
-    assert result["objects"][0]["properties"]["SNAME"] == "Kept"
+    expected = "**REDACTED**" if objtype == "SYSTEM" else "Kept"
+    assert result["objects"][0]["properties"]["SNAME"] == expected
+
+
+async def test_diagnostics_redacts_installation_identifier(
+    hass: HomeAssistant, pool_model_for_diagnostics: PoolModel
+) -> None:
+    """The system object's SNAME identifies the installation; others are names."""
+    identifier = "synthetic-installation-id"
+    pool_model_for_diagnostics.add_object(
+        "_5451", {"OBJTYP": "SYSTEM", "SNAME": identifier, "VER": "1.064"}
+    )
+    entry = _create_mock_entry(hass, pool_model_for_diagnostics)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert identifier not in str(result)
+    objects = {obj["objnam"]: obj["properties"] for obj in result["objects"]}
+    assert objects["_5451"]["SNAME"] == "**REDACTED**"
+    assert objects["_5451"]["VER"] == "1.064"
+    assert objects["POOL1"]["SNAME"] == "Pool"
+    # Only the download is redacted, not the live model.
+    system = pool_model_for_diagnostics["_5451"]
+    assert system is not None
+    assert system["SNAME"] == identifier
 
 
 @pytest.mark.parametrize("key", ["attribute", "Attribute"])

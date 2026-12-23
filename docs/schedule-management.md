@@ -26,6 +26,20 @@ the generic STATUS write. A toggle needs a validated library operation,
 independent readback confirming the requested state, and tests for ignored
 writes, rejection, timeout and reconnect without false success.
 
+One owner capture on firmware IC 3.014 (3.14.0b1, 22 December 2026 UTC) shows
+what the panel reported when the Pentair app disabled a schedule. Four fields of
+the same object changed in one update: `STATUS` ON to OFF, `TIME` 23,00,00 to
+00,00,00, `TIMOUT` 06,00,00 to 00,00,00, and `LOTMP` 47 to 78. The other tracked
+fields did not change. The app-side enable was not captured, and neither was the
+app's request, so this does not establish a write command.
+
+The same owner reported that a schedule already disabled when Home Assistant
+starts does not appear at all: no `SCHED` object was loaded, and toggling it in
+the app produced no reports. Whether the panel omits such a schedule or returns
+it without a type is not established. Its entities stay unavailable until the
+schedule is enabled in the app and the integration then reconnects or is
+reloaded.
+
 The Pentair Pool app contains schedule creation, parsing and deletion paths,
 but static builders do not establish firmware support or a safe HA form.
 The issue, repository history and app-analysis PRs contain no qualifying

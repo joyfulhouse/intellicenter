@@ -21,9 +21,11 @@ is still unsupported (#218).
 
 ### Fixed
 
-- Temperature setpoints are rounded to the nearest whole degree instead of
-  rounded down when Home Assistant and the panel use different units. Setting
-  32 °C on a Fahrenheit panel now sends 90 °F instead of 89 °F.
+- Fractional temperature setpoints are rounded to the nearest whole degree
+  instead of rounded down. They occur when Home Assistant and the panel use
+  different units: setting 32 °C on a Fahrenheit panel now sends 90 °F instead
+  of 89 °F. The maximum temperature number is shown in whole degrees, so
+  re-sending it in Celsius can still move it by 1 °F.
 - Downloaded diagnostics redact the owner's name, email addresses, phone
   numbers, address and coordinates if a panel sends them. The integration does
   not request these fields. Equipment names (`SNAME`) are still included.

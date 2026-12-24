@@ -103,7 +103,11 @@ async def test_max_temperature_rounds(
 
 
 async def test_displayed_setpoint_round_trips() -> None:
-    """Re-sending the displayed value never moves the setpoint."""
+    """Re-sending a displayed climate or water heater setpoint keeps it.
+
+    The maximum temperature number is shown in whole degrees Celsius, so it can
+    still move by one degree Fahrenheit.
+    """
     for panel, display, degrees in (
         (FAHRENHEIT, CELSIUS, range(40, 105)),
         (CELSIUS, FAHRENHEIT, range(5, 41)),

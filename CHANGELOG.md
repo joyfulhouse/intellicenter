@@ -17,8 +17,8 @@ missing (#218).
 
 - Downloaded diagnostics have a `panel_object_list` section: how many objects of
   each type the panel listed on the latest connect, and the IDs of any it listed
-  without a type. It shows why a schedule that is disabled at startup is missing,
-  without debug logging (#218).
+  without a type. It helps find why a schedule that is disabled at startup is
+  missing, without debug logging (#218).
 
 ### Changed
 
@@ -40,8 +40,9 @@ missing (#218).
 
 ### Security
 
-- The integration no longer installs `orjson`, whose releases have security
-  advisories without a fix. Home Assistant itself still includes `orjson`.
+- The integration no longer uses `orjson`, whose releases have security advisories
+  without a fix. Home Assistant still installs `orjson` itself; since 2026.12.2 it
+  redirects its use to a patched fork.
 
 ### Documentation
 

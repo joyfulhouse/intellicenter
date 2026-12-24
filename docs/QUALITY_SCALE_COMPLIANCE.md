@@ -106,7 +106,6 @@ This document tracks the Pentair IntelliCenter integration's compliance with Hom
 - Diagnostics tests
 
 ### Performance Optimization
-- Strict JSON parsing with Python's built-in `json`
 - Push-based updates (no polling)
 - Efficient flow control (one request at a time)
 - Attribute batching (max 50 per request)

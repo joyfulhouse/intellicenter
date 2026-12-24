@@ -38,7 +38,10 @@ starts does not appear at all: no `SCHED` object was loaded, and toggling it in
 the app produced no reports. Whether the panel omits such a schedule or returns
 it without a type is not established. Its entities stay unavailable until the
 schedule is enabled in the app and the integration then reconnects or is
-reloaded.
+reloaded. If a schedule goes missing on a reconnect while Home Assistant is
+running, its entities are removed. They come back with the same entity ID and
+customizations when the panel reports the schedule again after a reconnect or
+reload.
 
 The Pentair Pool app contains schedule creation, parsing and deletion paths,
 but static builders do not establish firmware support or a safe HA form.

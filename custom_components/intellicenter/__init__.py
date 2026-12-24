@@ -583,6 +583,16 @@ def heaters_for_body(
     ]
 
 
+def whole_degrees(value: Any) -> int:
+    """Return a setpoint as the whole degree IntelliCenter stores.
+
+    Home Assistant converts a setpoint from the display unit to the panel's unit,
+    which rarely gives a whole number (32 °C is 89.6 °F). Truncating it would
+    lower the setpoint, so round to the nearest degree.
+    """
+    return round(float(value))
+
+
 def body_temperature_limits(
     coordinator: IntelliCenterCoordinator,
 ) -> tuple[float, float]:

@@ -66,6 +66,7 @@ from . import (
     body_temperature_limits,
     is_user_circuit,
     safe_int,
+    whole_degrees,
 )
 from .const import (
     CHEM_CONTROLLER_SUBTYPE,
@@ -615,7 +616,12 @@ class PoolNumber(PoolEntity, NumberEntity):
             )
         else:
             # Fallback for other number entities (e.g., HITMP)
-            await self._async_execute_changes({self._attribute_key: str(int(value))})
+            number = (
+                whole_degrees(value)
+                if self._attribute_key == HITMP_ATTR
+                else int(value)
+            )
+            await self._async_execute_changes({self._attribute_key: str(number)})
 
 
 class SuperChlorinateDurationNumber(PoolNumber):

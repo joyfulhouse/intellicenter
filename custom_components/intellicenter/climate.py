@@ -53,6 +53,7 @@ from . import (
     bodies_affected_by,
     body_temperature_limits,
     heaters_for_body,
+    whole_degrees,
 )
 from .coordinator import IntelliCenterCoordinator
 
@@ -340,7 +341,7 @@ class PoolClimate(PoolEntity, ClimateEntity):
     def _coerce_setpoint(value: Any) -> int:
         """Coerce a service-supplied setpoint to int or raise a clean error."""
         try:
-            return int(value)
+            return whole_degrees(value)
         except (ValueError, TypeError) as err:
             raise HomeAssistantError(f"Invalid temperature value '{value}'") from err
 

@@ -92,7 +92,7 @@ Two existing leads are useful but insufficient:
 
 There is consequently no evidence-backed reason to extend production
 subscriptions or change the diagnostic predicate. The integration continues
-to use published pyintellicenter 0.3.1 without a library API change or release.
+to use the published pyintellicenter library without an API change for this.
 Additional tests use synthetic model updates, not captured hardware fixtures.
 They cover all four HCOMBO selections and retained source fields while activity
 becomes active, missing, or idle.

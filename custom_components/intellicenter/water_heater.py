@@ -66,6 +66,7 @@ from . import (
     bodies_affected_by,
     body_temperature_limits,
     heaters_for_body,
+    whole_degrees,
 )
 from .const import DOMAIN
 from .coordinator import IntelliCenterCoordinator
@@ -431,7 +432,7 @@ class PoolWaterHeater(PoolEntity, WaterHeaterEntity, RestoreEntity):
         target_temperature = kwargs.get(ATTR_TEMPERATURE)
         if target_temperature is not None:
             try:
-                temp_value = int(target_temperature)
+                temp_value = whole_degrees(target_temperature)
             except (ValueError, TypeError) as err:
                 raise HomeAssistantError(
                     f"Invalid temperature value '{target_temperature}'"

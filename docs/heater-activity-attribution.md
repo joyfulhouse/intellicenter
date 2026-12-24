@@ -97,6 +97,26 @@ Additional tests use synthetic model updates, not captured hardware fixtures.
 They cover all four HCOMBO selections and retained source fields while activity
 becomes active, missing, or idle.
 
+### Owner capture (2026-12-22)
+
+The diagnostics attached to
+[#218](https://github.com/joyfulhouse/intellicenter/issues/218#issuecomment-7936353333)
+are from firmware IC 3.014 with one gas heater (`H0001`, subtype `GENERIC`)
+shared by a pool and a spa. Evidence capture was on. Both bodies were off and
+idle:
+
+| Body | `STATUS` | `HTMODE` | `HEATER` | `HTSRC` | `MODE` |
+| --- | --- | --- | --- | --- | --- |
+| Pool | OFF | 0 | 00000 | 00000 | 1 |
+| Spa | OFF | 0 | H0001 | H0001 | 2 |
+
+- This panel returns `HTSRC`.
+- `HTSRC` named the heater while the spa was off and not heating, so on this
+  panel a heater ID in `HTSRC` does not mean that the heater is running.
+- `HTSRC` equalled `HEATER` on both bodies. The capture has no heating cycle, so
+  it does not show whether `HTSRC` ever differs from the selected source, for
+  example with solar or a combo heater.
+
 Source fields can remain stale across a partial update and must never turn an
 active or incomplete body into a positive physical-source claim. The model
 does not provide a per-field age guarantee for these body inputs; an unchanged

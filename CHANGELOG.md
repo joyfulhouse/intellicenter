@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.14.0] - 2026-12-23
+
+First stable release of the 3.14 series. It includes everything in 3.14.0b1
+below, plus the following. Enabling or disabling a schedule from Home Assistant
+is still unsupported (#218).
+
 ### Changed
 
+- Require the stable `pyintellicenter==0.5.0`.
 - The refusal messages for manual operation priority and invalid stored
   calibration describe the panel's last report more accurately (#185, #186).
 
@@ -643,7 +650,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0b1...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0...HEAD
+[3.14.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0
 [3.14.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0b1
 [3.13.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...v3.13.2
 [3.13.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...v3.13.1

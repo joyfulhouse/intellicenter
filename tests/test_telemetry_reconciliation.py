@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, patch
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from pyintellicenter import BODY_TYPE, CHEM_TYPE, SENSE_TYPE
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -143,8 +144,18 @@ def telemetry_workers() -> set[asyncio.Task]:
     }
 
 
+async def save_options(hass: HomeAssistant, entry: MockConfigEntry, **options) -> None:
+    """Save options through the real options flow and let the reload finish."""
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], options
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+
 async def test_options_reload_replaces_telemetry_worker(hass: HomeAssistant) -> None:
-    """Exercise the actual entry reload listener with periodic reads off and on."""
+    """Exercise the actual options flow reload with periodic reads off and on."""
     entry = MockConfigEntry(
         domain="intellicenter",
         data={CONF_HOST: "192.0.2.214"},
@@ -163,21 +174,18 @@ async def test_options_reload_replaces_telemetry_worker(hass: HomeAssistant) -> 
         try:
             original = entry.runtime_data
             (worker,) = telemetry_workers()
-            hass.config_entries.async_update_entry(
-                entry, options={CONF_TELEMETRY_ENABLED: False}
-            )
-            await hass.async_block_till_done()
+            await save_options(hass, entry, **{CONF_TELEMETRY_ENABLED: False})
             disabled = entry.runtime_data
             assert disabled is not original and disabled.connected
             assert worker.done() and not telemetry_workers()
             with patch(
                 "pyintellicenter.controller.ICConnection", return_value=connection
             ):
-                hass.config_entries.async_update_entry(
+                await save_options(
+                    hass,
                     entry,
-                    options={CONF_TELEMETRY_ENABLED: True, CONF_TELEMETRY_INTERVAL: 90},
+                    **{CONF_TELEMETRY_ENABLED: True, CONF_TELEMETRY_INTERVAL: 90},
                 )
-                await hass.async_block_till_done()
             assert entry.runtime_data is not disabled
             assert len(telemetry_workers()) == 1
             air = entry.runtime_data.model.add_object("AIR", SNAPSHOT[0]["params"])

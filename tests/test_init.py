@@ -174,7 +174,6 @@ async def test_async_setup_entry_success(
     entry.data = {CONF_HOST: "192.168.1.100"}
     entry.options = {}  # No custom options, will use defaults
     entry.async_on_unload = MagicMock()
-    entry.add_update_listener = MagicMock()
 
     # Mock the coordinator's async_start method
     with patch.object(
@@ -300,7 +299,6 @@ async def test_async_setup_entry_post_connect_failure_cleans_up(
     entry.data = {CONF_HOST: "192.168.1.100"}
     entry.options = {}
     entry.async_on_unload = MagicMock()
-    entry.add_update_listener = MagicMock()
 
     with (
         patch.object(IntelliCenterCoordinator, "async_start", new_callable=AsyncMock),

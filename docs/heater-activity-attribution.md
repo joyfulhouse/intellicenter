@@ -53,7 +53,9 @@ unknown and await source evidence.
 
 ## Evidence and subscriptions
 
-The current issue has no hardware captures. The 3.12.0 production soak observed
+The only evidence-capture file so far shows idle bodies (see the
+[owner capture](#owner-capture-2026-12-22-utc) below). Earlier user snapshots
+show an active body but no source change. The 3.12.0 production soak observed
 no active heater cycle and explicitly excludes physical source attribution.
 The app audit in [PR #189](https://github.com/joyfulhouse/intellicenter/pull/189)
 is static evidence, not device validation. The library describes `HTSRC` as a
@@ -103,6 +105,26 @@ does not provide a per-field age guarantee for these body inputs; an unchanged
 cached `STATUS`/`HTMODE` value is not proof of a fresh measurement. Establishing
 freshness after reconnect or a dropped notification is part of the capture
 gate below, not a timeout inferred from synthetic tests.
+
+### Owner capture (2026-12-22 UTC)
+
+The diagnostics attached to
+[#218](https://github.com/joyfulhouse/intellicenter/issues/218#issuecomment-7936353333)
+are from firmware IC 3.014 with one gas heater (`H0001`, subtype `GENERIC`)
+shared by a pool and a spa. Evidence capture was on. Both bodies were
+reported off and idle:
+
+| Body | `STATUS` | `HTMODE` | `HEATER` | `HTSRC` | `MODE` |
+| --- | --- | --- | --- | --- | --- |
+| Pool | OFF | 0 | 00000 | 00000 | 1 |
+| Spa | OFF | 0 | H0001 | H0001 | 2 |
+
+- This panel returns `HTSRC`.
+- `HTSRC` named the heater while the spa was off and not heating, so on this
+  panel a heater ID in `HTSRC` does not mean that the heater is running.
+- `HTSRC` equalled `HEATER` on both bodies. The capture has no heating cycle, so
+  it does not show whether `HTSRC` ever differs from the selected source, for
+  example with solar or a combo heater.
 
 ## Remaining capture matrix
 

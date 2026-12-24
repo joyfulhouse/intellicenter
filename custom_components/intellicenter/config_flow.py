@@ -18,7 +18,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow as HAConfigFlow,
     ConfigFlowResult,
-    OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_HOST
 from homeassistant.core import callback
@@ -596,7 +596,7 @@ class ConfigFlow(HAConfigFlow, domain=DOMAIN):
         )
 
 
-class OptionsFlowHandler(OptionsFlow):
+class OptionsFlowHandler(OptionsFlowWithReload):
     """Handle options flow for Pentair IntelliCenter integration.
 
     ``self.config_entry`` is provided by the base ``OptionsFlow`` class and is
@@ -605,6 +605,10 @@ class OptionsFlowHandler(OptionsFlow):
     Assistant removed the ability to set the ``config_entry`` property in
     2025.12 (and the property raises if read before initialisation), so any
     ``__init__`` that touches ``self.config_entry`` breaks (issue #40).
+
+    Home Assistant reloads the entry after changed options are saved. Do not
+    also register a config entry update listener: reconfiguring would then reload
+    twice, and Home Assistant rejects the combination (issue #214).
     """
 
     async def async_step_init(

@@ -16,12 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Reconfiguring the integration with a new address, or rediscovering the panel at
-  one, reconnects once instead of twice, and Home Assistant no longer logs a
-  warning about an update listener. Renaming the integration entry no longer
-  reconnects (#214).
+- Reconfiguring the integration with a new address reconnects once instead of
+  twice, and Home Assistant no longer logs a warning about an update listener.
+  Rediscovering a panel at a new address could also reconnect twice. Renaming the
+  integration entry no longer reconnects (#214).
 - Options changed while the integration is retrying its connection are used for a
   new attempt at once (#214).
+- Water heater setpoints outside the displayed minimum and maximum, after rounding
+  to a whole degree, are refused with a clear error and nothing is sent to the
+  panel. Home Assistant does not check this itself, so an automation could send
+  113 °F with a 104 °F maximum.
 
 ## [3.14.0] - 2026-12-23
 

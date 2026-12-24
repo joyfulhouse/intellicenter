@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "Выбранный режим нагрева недоступен для этого водоема."
     },
+    "setpoint_out_of_range": {
+      "message": "Заданная температура {temperature} выходит за пределы допустимого диапазона от {min_temp} до {max_temp}."
+    },
     "invalid_superchlorinate_duration": {
       "message": "Длительность суперхлорирования должна быть целым числом от 1 до 96 часов."
     },

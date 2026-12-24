@@ -157,6 +157,9 @@
     "invalid_heat_mode": {
       "message": "The selected heat mode is not available for this body."
     },
+    "setpoint_out_of_range": {
+      "message": "The setpoint {temperature} is outside the allowed range of {min_temp} to {max_temp}."
+    },
     "invalid_superchlorinate_duration": {
       "message": "Superchlorinate duration must be a whole number from 1 to 96 hours."
     },

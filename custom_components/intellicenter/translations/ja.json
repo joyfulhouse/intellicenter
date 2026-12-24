@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "選択した加熱モードはこの水域では利用できません。"
     },
+    "setpoint_out_of_range": {
+      "message": "設定温度 {temperature} は許容範囲 ({min_temp} から {max_temp} まで) を外れています。"
+    },
     "invalid_superchlorinate_duration": {
       "message": "スーパー塩素処理の時間は 1 から 96 時間までの整数で指定してください。"
     },

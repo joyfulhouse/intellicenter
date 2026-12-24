@@ -74,6 +74,8 @@ async def test_water_heater_setpoint_rounds(
     written: int,
 ) -> None:
     """The written degree is also the one restored on turn-on."""
+    # 28 is a Celsius panel's setpoint; the others are Fahrenheit.
+    mock_coordinator.system_info = MagicMock(uses_metric=written == 28)
     water_heater = PoolWaterHeater(mock_coordinator, body, ["HTR01"])
     water_heater.hass = hass
 

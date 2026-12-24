@@ -13,6 +13,15 @@ a single diagnostics download instead of hand-collected logs.
 | `calibration` | [#185](https://github.com/joyfulhouse/intellicenter/issues/185) | Sensor `STATUS`/`CALIB` changes, the panel unit and firmware, the exact profile key looked up, and why a calibration control is or is not offered. The snapshot also shows `PROBE`/`SOURCE`; their changes are in `telemetry`, so frequent readings cannot push a `CALIB` change out of this section |
 | `heaters` | [#183](https://github.com/joyfulhouse/intellicenter/issues/183) | Body `STATUS`/`HTMODE`/`HEATER`/`MODE`/`HTSRC` and heater `BODY`/`COOL` with the heater subtype |
 
+The diagnostics download also has a `panel_object_list` section, with the option
+on or off. It describes the object list the panel sent on the latest connect:
+the number of `entries`, how many there were of each type, and the IDs of
+entries `without_type`, which the integration cannot load. For #218, download
+diagnostics after restarting Home Assistant with the schedule disabled. An ID
+such as `SCH00` under `without_type` means the panel listed the schedule without
+a type. If it is not there and `types` has no `SCHED`, the panel did not list it
+as a schedule.
+
 ## What it does not do
 
 - It sends no commands to the panel. Every write path stays exactly as gated

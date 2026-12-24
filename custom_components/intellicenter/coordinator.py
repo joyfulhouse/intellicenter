@@ -8,6 +8,7 @@ notifications from the controller.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -375,6 +376,9 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         self.evidence: EvidenceRecorder | None = (
             EvidenceRecorder() if evidence_capture else None
         )
+
+        # The panel's object list from the latest connect, for diagnostics only.
+        self.panel_object_list: dict[str, Any] | None = None
 
         # Create the model with attribute tracking. Capture adds read-only
         # subscription fields to a private copy; the default map is unchanged.
@@ -1065,6 +1069,29 @@ class IntelliCenterCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         self.async_update_listeners()
 
 
+def _summarize_snapshot(entries: list[Any]) -> dict[str, Any]:
+    """Describe the panel's object list, including entries the model skips.
+
+    The library drops an entry that has no object type, so nothing else shows
+    whether the panel left an object out or listed it without a type (#218).
+    Only object IDs and types are kept.
+    """
+    types: Counter[str] = Counter()
+    without_type: list[str] = []
+    for entry in entries:
+        params = entry.get("params") if isinstance(entry, dict) else None
+        objtype = params.get(OBJTYP_ATTR) if isinstance(params, dict) else None
+        if isinstance(objtype, str) and objtype:
+            types[objtype] += 1
+        elif isinstance(entry, dict):
+            without_type.append(str(entry.get("objnam")))
+    return {
+        "entries": len(entries),
+        "types": dict(sorted(types.items())),
+        "without_type": sorted(without_type),
+    }
+
+
 def _evidence_objects(
     model: PoolModel, entries: list[Any]
 ) -> dict[str, tuple[str, str | None]]:
@@ -1115,7 +1142,9 @@ class _CoordinatorModelController(ICModelController):
                     if self.field_receipt(schedule.objnam, key) is None
                 }
             )
-        return await super().get_all_objects(attribute_list)
+        entries = await super().get_all_objects(attribute_list)
+        self._coordinator.panel_object_list = _summarize_snapshot(entries)
+        return entries
 
     def _apply_updates(
         self, changes_as_list: list[ObjectEntry]

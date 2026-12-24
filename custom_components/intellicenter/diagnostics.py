@@ -343,6 +343,10 @@ async def async_get_config_entry_diagnostics(
         diagnostics_data["connection_state"] = connection_state
         diagnostics_data["object_count"] = len(objects)
         diagnostics_data["object_types"] = object_types
+        # What the panel listed on the latest connect, before the model filters it.
+        diagnostics_data["panel_object_list"] = getattr(
+            coordinator, "panel_object_list", None
+        )
         diagnostics_data["objects"] = objects
         diagnostics_data[OWN_OUTPUT_SECTION] = {
             obj.objnam: coordinator.restrictions.assess(

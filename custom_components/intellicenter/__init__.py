@@ -225,7 +225,8 @@ async def async_setup_entry(
         evidence_capture=entry.options.get(CONF_EVIDENCE_CAPTURE) is True,
     )
 
-    # Bring the connection up, then wire up platforms. The whole sequence shares one cleanup contract via `setup_complete`: on ANY non-success exit
+    # Bring the connection up, then wire up platforms. The whole sequence shares one
+    # cleanup contract via `setup_complete`: on ANY non-success exit
     # the finally stops the coordinator, because async_start() starts a reconnect task +
     # EVENT_HOMEASSISTANT_STOP listener and HA does not unload an entry whose setup
     # raised — so this is the only place those can be torn down. The `connected` flag

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Downloaded diagnostics have a `panel_object_list` section: how many objects of
+  each type the panel listed on the latest connect, and the IDs of any it listed
+  without a type. It shows why a schedule that is disabled at startup is missing,
+  without debug logging (#218).
+
 ## [3.14.0] - 2026-12-23
 
 First stable release of the 3.14 series. It includes everything in 3.14.0b1

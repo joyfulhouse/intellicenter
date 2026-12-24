@@ -38,7 +38,9 @@ write command.
 The same owner reported that a schedule already disabled when Home Assistant
 starts does not appear at all: no `SCHED` object was loaded, and toggling it in
 the app produced no reports. Whether the panel omits such a schedule or returns
-it without a type is not established. Its entities stay unavailable until the
+it without a type is not established; the `panel_object_list` section of the
+diagnostics download answers that (see [evidence capture](evidence-capture.md)).
+Its entities stay unavailable until the
 schedule is enabled in the app and the integration then reconnects or is
 reloaded. If a schedule goes missing on a reconnect while Home Assistant is
 running, its entities are removed. They come back with the same entity ID and

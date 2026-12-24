@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.15.0] - 2026-12-24
+
+Not tried on a real panel. Enabling or disabling a schedule from Home Assistant
+is still unsupported, and a schedule that is disabled at startup can still be
+missing (#218).
+
 ### Added
 
 - Downloaded diagnostics have a `panel_object_list` section: how many objects of
@@ -26,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to a whole degree, are refused with a clear error and nothing is sent to the
   panel. Home Assistant does not check this itself, so an automation could send
   113 °F with a 104 °F maximum.
+
+### Documentation
+
+- Record that `HTSRC` named an idle heater on firmware IC 3.014, so it does not
+  prove that a heater is running (#183).
 
 ## [3.14.0] - 2026-12-23
 
@@ -672,7 +683,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.15.0...HEAD
+[3.15.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0
 [3.14.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0b1
 [3.13.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...v3.13.2

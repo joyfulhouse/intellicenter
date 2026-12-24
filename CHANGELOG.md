@@ -14,6 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without a type. It shows why a schedule that is disabled at startup is missing,
   without debug logging (#218).
 
+### Fixed
+
+- Reconfiguring the integration with a new address, or rediscovering the panel at
+  one, reconnects once instead of twice, and Home Assistant no longer logs a
+  warning about an update listener. Renaming the integration entry no longer
+  reconnects (#214).
+- Options changed while the integration is retrying its connection are used for a
+  new attempt at once (#214).
+
 ## [3.14.0] - 2026-12-23
 
 First stable release of the 3.14 series. It includes everything in 3.14.0b1

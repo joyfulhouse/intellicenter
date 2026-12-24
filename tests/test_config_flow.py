@@ -1,11 +1,15 @@
 """Test the Pentair IntelliCenter config flow."""
 
-from unittest.mock import MagicMock
+from collections.abc import AsyncGenerator
+from unittest.mock import MagicMock, patch
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers.discovery_flow import DiscoveryKey
+from pyintellicenter import ICSystemInfo
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 import voluptuous as vol
@@ -20,6 +24,8 @@ from custom_components.intellicenter.const import (
     DEFAULT_TRANSPORT,
     DOMAIN,
 )
+
+from tests.test_telemetry_reconciliation import FakeConnection
 
 pytestmark = pytest.mark.asyncio
 
@@ -400,15 +406,24 @@ async def test_options_flow_init_and_save(hass: HomeAssistant) -> None:
         with pytest.raises(vol.Invalid):
             schema({CONF_TELEMETRY_INTERVAL: interval})
 
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {
-            CONF_KEEPALIVE_INTERVAL: 120,
-            CONF_RECONNECT_DELAY: 45,
-            CONF_TELEMETRY_ENABLED: False,
-            CONF_TELEMETRY_INTERVAL: 300,
-        },
-    )
+    # Saving changed options reloads the entry; no panel is needed for that here.
+    with patch(
+        "custom_components.intellicenter.async_setup_entry", return_value=True
+    ) as setup_entry:
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            {
+                CONF_KEEPALIVE_INTERVAL: 120,
+                CONF_RECONNECT_DELAY: 45,
+                CONF_TELEMETRY_ENABLED: False,
+                CONF_TELEMETRY_INTERVAL: 300,
+            },
+        )
+        await hass.async_block_till_done()
+    setup_entry.assert_awaited_once()
+    # The mocked setup left nothing for the real unload to stop.
+    with patch("custom_components.intellicenter.async_unload_entry", return_value=True):
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["data"] == {
@@ -717,3 +732,137 @@ async def test_reconfigure_flow_rejects_different_panel(
     assert result["reason"] == "unique_id_mismatch"
     # The entry was not rebound.
     assert entry.data[CONF_HOST] == "192.168.1.99"
+
+
+# -------------------------------------------------------------------------------------
+# Reload tests: a change reconnects to the panel at most once (issue #214)
+# -------------------------------------------------------------------------------------
+
+OLD_HOST = "192.0.2.1"
+NEW_HOST = "192.0.2.2"
+
+
+@pytest.fixture
+async def loaded_entry(
+    hass: HomeAssistant,
+) -> AsyncGenerator[tuple[MockConfigEntry, list[str]]]:
+    """Load a real entry over a synthetic transport and record connected hosts."""
+    hosts: list[str] = []
+
+    class RecordingConnection(FakeConnection):
+        def __init__(self, host: str, *args: object, **kwargs: object) -> None:
+            super().__init__(host, *args, **kwargs)
+            self.host = host
+
+        async def connect(self) -> None:
+            hosts.append(self.host)
+            await super().connect()
+
+    panel = ICSystemInfo(
+        "SYS",
+        {"SNAME": "System", "PROPNAME": "", "VER": "1.064", "MODE": "ENGLISH"},
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={CONF_HOST: OLD_HOST}, unique_id=panel.unique_id
+    )
+    entry.add_to_hass(hass)
+    with (
+        patch("pyintellicenter.controller.ICConnection", RecordingConnection),
+        # Patched rather than read from the log: Home Assistant logs each usage
+        # report only once per process, so another test could hide it.
+        patch("homeassistant.config_entries.report_usage") as report_usage,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert hosts == [OLD_HOST]
+        yield entry, hosts
+        report_usage.assert_not_called()
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_reconfigure_new_host_reloads_once(
+    hass: HomeAssistant, loaded_entry: tuple[MockConfigEntry, list[str]]
+) -> None:
+    """Reconfiguring a loaded entry reconnects exactly once."""
+    entry, hosts = loaded_entry
+
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: NEW_HOST}
+    )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    # The flow's own check of the new host, then one connection for the reload.
+    assert hosts == [OLD_HOST, NEW_HOST, NEW_HOST]
+
+
+async def test_zeroconf_new_host_reloads_once(
+    hass: HomeAssistant, loaded_entry: tuple[MockConfigEntry, list[str]]
+) -> None:
+    """Rediscovering a loaded panel at a new address reconnects exactly once.
+
+    Home Assistant updates the entry twice here, for the address and for the new
+    discovery key, so an update listener that reloads would reconnect twice.
+    """
+    entry, hosts = loaded_entry
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_ZEROCONF,
+            # Home Assistant's zeroconf component always sends a discovery key.
+            "discovery_key": DiscoveryKey(
+                domain="zeroconf", key=("_http._tcp.local.", "panel"), version=1
+            ),
+        },
+        data=MagicMock(host=NEW_HOST),
+    )
+    assert result["reason"] == "already_configured"
+    await hass.async_block_till_done()
+
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert entry.data[CONF_HOST] == NEW_HOST
+    # The flow's own check of the new host, then one connection for the reload.
+    assert hosts == [OLD_HOST, NEW_HOST, NEW_HOST]
+
+
+async def test_rename_does_not_reconnect(
+    hass: HomeAssistant, loaded_entry: tuple[MockConfigEntry, list[str]]
+) -> None:
+    """Renaming the entry leaves the panel connection alone."""
+    entry, hosts = loaded_entry
+
+    assert hass.config_entries.async_update_entry(entry, title="Renamed pool")
+    await hass.async_block_till_done()
+
+    assert hosts == [OLD_HOST]
+
+
+async def test_options_saved_during_setup_retry_are_used_at_once(
+    hass: HomeAssistant,
+) -> None:
+    """Changed options start a new attempt instead of waiting for the retry."""
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_HOST: OLD_HOST})
+    entry.add_to_hass(hass)
+    with (
+        patch(
+            "custom_components.intellicenter.async_setup_entry",
+            side_effect=[ConfigEntryNotReady, True],
+        ) as setup_entry,
+        patch("custom_components.intellicenter.async_unload_entry", return_value=True),
+    ):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        assert entry.state is config_entries.ConfigEntryState.SETUP_RETRY
+
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_RECONNECT_DELAY: 45}
+        )
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+
+        assert entry.state is config_entries.ConfigEntryState.LOADED
+        assert setup_entry.await_count == 2
+        assert await hass.config_entries.async_unload(entry.entry_id)

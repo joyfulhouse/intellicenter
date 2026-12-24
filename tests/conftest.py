@@ -646,7 +646,6 @@ def mock_config_entry() -> MagicMock:
     entry.data = {CONF_HOST: "192.168.1.100"}
     entry.options = {}
     entry.async_on_unload = MagicMock()
-    entry.add_update_listener = MagicMock()
     return entry
 
 

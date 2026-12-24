@@ -53,8 +53,9 @@ unknown and await source evidence.
 
 ## Evidence and subscriptions
 
-The only hardware capture so far shows idle bodies; see the owner capture
-below. The 3.12.0 production soak observed
+The only evidence-capture file so far shows idle bodies (see the
+[owner capture](#owner-capture-2026-12-22-utc) below). Earlier user snapshots
+show an active body but no source change. The 3.12.0 production soak observed
 no active heater cycle and explicitly excludes physical source attribution.
 The app audit in [PR #189](https://github.com/joyfulhouse/intellicenter/pull/189)
 is static evidence, not device validation. The library describes `HTSRC` as a

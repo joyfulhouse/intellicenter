@@ -20,6 +20,11 @@ missing (#218).
   without a type. It shows why a schedule that is disabled at startup is missing,
   without debug logging (#218).
 
+### Changed
+
+- Require `pyintellicenter==0.5.1`, which reads and writes panel messages with
+  Python's built-in `json` instead of `orjson`.
+
 ### Fixed
 
 - Reconfiguring the integration with a new address reconnects once instead of
@@ -32,6 +37,11 @@ missing (#218).
   to a whole degree, are refused with a clear error and nothing is sent to the
   panel. Home Assistant does not check this itself, so an automation could send
   113 °F with a 104 °F maximum.
+
+### Security
+
+- The integration no longer installs `orjson`, whose releases have security
+  advisories without a fix. Home Assistant itself still includes `orjson`.
 
 ### Documentation
 

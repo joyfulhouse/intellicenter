@@ -528,17 +528,10 @@ async def test_light_turn_on(hass, mock_handler):
 
 ## Performance Considerations
 
-### orjson
+### JSON
 
-The protocol layer uses orjson for JSON handling:
-
-```python
-import orjson
-
-# 2-3x faster than stdlib json
-data = orjson.loads(raw_bytes)
-message = orjson.dumps(request)
-```
+The protocol layer uses Python's built-in `json` with strict parsing
+(`pyintellicenter/_json.py`). Before pyintellicenter 0.5.1 it used `orjson`.
 
 ### Attribute Batching
 

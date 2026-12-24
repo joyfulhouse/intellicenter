@@ -225,8 +225,7 @@ async def async_setup_entry(
         evidence_capture=entry.options.get(CONF_EVIDENCE_CAPTURE) is True,
     )
 
-    # Bring the connection up, then wire up platforms + the options listener. The whole
-    # sequence shares one cleanup contract via `setup_complete`: on ANY non-success exit
+    # Bring the connection up, then wire up platforms. The whole sequence shares one cleanup contract via `setup_complete`: on ANY non-success exit
     # the finally stops the coordinator, because async_start() starts a reconnect task +
     # EVENT_HOMEASSISTANT_STOP listener and HA does not unload an entry whose setup
     # raised — so this is the only place those can be torn down. The `connected` flag
@@ -239,7 +238,6 @@ async def async_setup_entry(
         connected = True
         entry.runtime_data = coordinator
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-        entry.async_on_unload(entry.add_update_listener(async_reload_entry))
         # Warn (via Repairs) if the panel runs firmware with documented issues;
         # also clears stale advisories after a firmware upgrade + reload.
         async_check_firmware(hass, entry, coordinator)
@@ -289,13 +287,6 @@ async def async_unload_entry(
     _LOGGER.info("Unloaded IntelliCenter integration: %s", entry.entry_id)
 
     return True
-
-
-async def async_reload_entry(
-    hass: HomeAssistant, entry: IntelliCenterConfigEntry
-) -> None:
-    """Reload the config entry when options change."""
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_migrate_entry(

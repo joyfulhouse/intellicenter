@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Reconfiguring the integration with a new address reconnects to the panel once
+  instead of twice, and Home Assistant no longer logs a warning about an update
+  listener. Renaming the integration entry no longer reconnects (#214).
+
 ## [3.14.0] - 2026-12-23
 
 First stable release of the 3.14 series. It includes everything in 3.14.0b1

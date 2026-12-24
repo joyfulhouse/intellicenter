@@ -7,16 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.14.0] - 2026-12-23
+
+First stable release of the 3.14 series. It includes everything in 3.14.0b1
+below, plus the following. Enabling or disabling a schedule from Home Assistant
+is still unsupported (#218).
+
 ### Changed
 
+- Require the stable `pyintellicenter==0.5.0`.
 - The refusal messages for manual operation priority and invalid stored
   calibration describe the panel's last report more accurately (#185, #186).
 
 ### Fixed
 
+- Fractional temperature setpoints are rounded to the nearest whole degree
+  instead of rounded down. They occur when Home Assistant and the panel use
+  different units: setting 32 °C on a Fahrenheit panel now sends 90 °F instead
+  of 89 °F. The maximum temperature number is shown in whole degrees, so
+  re-sending it in Celsius can still move it by 1 °F.
 - Downloaded diagnostics redact the owner's name, email addresses, phone
   numbers, address and coordinates if a panel sends them. The integration does
   not request these fields. Equipment names (`SNAME`) are still included.
+- Downloaded diagnostics also redact the system object's `SNAME`, an identifier
+  that appears to be unique to the installation. Reported in #218.
+
+### Documentation
+
+- Record what firmware IC 3.014 reported when the Pentair app disabled a
+  schedule, and that a schedule disabled at startup may not appear (#218).
 
 ## [3.14.0b1] - 2026-12-21
 
@@ -633,7 +652,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0b1...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0...HEAD
+[3.14.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0
 [3.14.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0b1
 [3.13.2]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.1...v3.13.2
 [3.13.1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.0...v3.13.1

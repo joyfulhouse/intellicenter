@@ -15,8 +15,10 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from pyintellicenter import (
     MODE_ATTR,
+    SNAME_ATTR,
     SYSTEM_TYPE,
     VER_ATTR,
+    PoolObject,
 )
 
 from . import IntelliCenterConfigEntry, telemetry_options
@@ -114,6 +116,18 @@ def _redact_private(value: Any, *, mask_owner: bool = True) -> Any:
         else:
             result[key] = _redact_private(item, mask_owner=mask_owner)
     return result
+
+
+def _object_properties(obj: PoolObject) -> dict[str, Any]:
+    """Return an object's reported fields without the installation identifier.
+
+    The system object's ``SNAME`` is a generated value that identifies the
+    installation. On every other object it is the friendly name.
+    """
+    properties = dict(obj.properties)
+    if obj.objtype == SYSTEM_TYPE and properties.get(SNAME_ATTR):
+        properties[SNAME_ATTR] = REDACTED
+    return properties
 
 
 def _redact(diagnostics_data: dict[str, Any]) -> dict[str, Any]:
@@ -296,7 +310,7 @@ async def async_get_config_entry_diagnostics(
                 "objnam": obj.objnam,
                 "objtype": obj.objtype,
                 "subtype": obj.subtype,
-                "properties": obj.properties,
+                "properties": _object_properties(obj),
             }
             for obj in coordinator.model
         ]

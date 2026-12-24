@@ -96,16 +96,17 @@ In the whole diagnostics file, these are redacted:
 - the host, the property name and passwords
 - the owner's name, email addresses and phone numbers
 - the address, city, state, postal code, country and coordinates
+- the system object's `SNAME`, an identifier that appears to be unique to your
+  installation
 
 The panel fields `NAME` and `STATE` are redacted on every object, because a
-panel can use them for the owner. Friendly names are in `SNAME`.
+panel can use them for the owner. Friendly names are in the `SNAME` of the other
+objects.
 
 The `objects` section still includes the names you gave circuits, schedules and
-other equipment, because reports are hard to follow without them. It also
-includes the system object's `SNAME`, an identifier that appears to be unique to
-your installation, so two files from the same panel can be linked. Redaction goes
-by field name, so it cannot catch personal details typed into another field,
-such as a circuit name. Check the file before you attach it to a public issue,
+other equipment, because reports are hard to follow without them. Redaction goes by field name, so it
+cannot catch personal details typed into another field, such as a circuit name.
+Check the file before you attach it to a public issue,
 and replace anything you do not want to share.
 
 ## Subscription change while enabled

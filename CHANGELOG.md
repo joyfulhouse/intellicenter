@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Water heater setpoints outside the displayed minimum and maximum are refused
+  with a clear error and nothing is sent to the panel. Home Assistant does not
+  check this itself, so an automation could send 113 °F with a 104 °F maximum.
+
 ## [3.14.0] - 2026-12-23
 
 First stable release of the 3.14 series. It includes everything in 3.14.0b1

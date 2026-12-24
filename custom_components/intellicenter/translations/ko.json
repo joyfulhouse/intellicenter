@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "선택한 가열 모드는 이 수역에서 사용할 수 없습니다."
     },
+    "setpoint_out_of_range": {
+      "message": "설정 온도 {temperature}이(가) 허용 범위({min_temp}~{max_temp})를 벗어났습니다."
+    },
     "invalid_superchlorinate_duration": {
       "message": "슈퍼 염소 처리 시간은 1시간에서 96시간 사이의 정수여야 합니다."
     },

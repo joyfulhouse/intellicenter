@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "Der ausgewählte Heizmodus ist für dieses Becken nicht verfügbar."
     },
+    "setpoint_out_of_range": {
+      "message": "Der Sollwert {temperature} liegt außerhalb des zulässigen Bereichs von {min_temp} bis {max_temp}."
+    },
     "invalid_superchlorinate_duration": {
       "message": "Die Dauer der Superchlorierung muss eine ganze Zahl zwischen 1 und 96 Stunden sein."
     },

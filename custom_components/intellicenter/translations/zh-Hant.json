@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "所選加熱模式不適用於該水體。"
     },
+    "setpoint_out_of_range": {
+      "message": "設定溫度 {temperature} 超出允許範圍（{min_temp} 至 {max_temp}）。"
+    },
     "invalid_superchlorinate_duration": {
       "message": "超氯化時間必須是 1 到 96 小時之間的整數。"
     },

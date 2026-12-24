@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "La modalità di riscaldamento selezionata non è disponibile per questa vasca."
     },
+    "setpoint_out_of_range": {
+      "message": "Il setpoint {temperature} non rientra nell'intervallo consentito da {min_temp} a {max_temp}."
+    },
     "invalid_superchlorinate_duration": {
       "message": "La durata della superclorazione deve essere un numero intero da 1 a 96 ore."
     },

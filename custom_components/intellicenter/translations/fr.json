@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "Le mode de chauffage sélectionné n'est pas disponible pour ce bassin."
     },
+    "setpoint_out_of_range": {
+      "message": "La consigne {temperature} est en dehors de la plage autorisée de {min_temp} à {max_temp}."
+    },
     "invalid_superchlorinate_duration": {
       "message": "La durée de superchloration doit être un nombre entier compris entre 1 et 96 heures."
     },

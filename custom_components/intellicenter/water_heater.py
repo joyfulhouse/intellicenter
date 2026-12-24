@@ -35,11 +35,12 @@ from homeassistant.components.water_heater import (
     WaterHeaterEntity,
     WaterHeaterEntityFeature,
 )
-from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF
+from homeassistant.const import ATTR_TEMPERATURE, PRECISION_TENTHS, STATE_OFF
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.temperature import display_temp
 from pyintellicenter import (
     BODY_ATTR,
     COOL_ATTR,
@@ -433,10 +434,16 @@ class PoolWaterHeater(PoolEntity, WaterHeaterEntity, RestoreEntity):
         if target_temperature is not None:
             try:
                 temp_value = whole_degrees(target_temperature)
-            except (ValueError, TypeError) as err:
+            except (ValueError, TypeError, OverflowError) as err:
                 raise HomeAssistantError(
                     f"Invalid temperature value '{target_temperature}'"
                 ) from err
+            # Home Assistant does not check water heater setpoints against
+            # min_temp/max_temp. Check the whole degree that would be written:
+            # the limits Home Assistant displays are rounded and may convert
+            # back to just outside the range (40 °F shows as 4.4 °C = 39.92 °F).
+            if not self._setpoint_in_limits(temp_value):
+                raise self._setpoint_out_of_range(target_temperature)
             # Library and connection failures surface as HomeAssistantError so
             # the service call reports a clean error instead of silently
             # logging while the UI snaps back.
@@ -528,6 +535,27 @@ class PoolWaterHeater(PoolEntity, WaterHeaterEntity, RestoreEntity):
         """Return whether a value is within the panel's current setpoint limits."""
         low, high = body_temperature_limits(self.coordinator)
         return low <= value <= high
+
+    def _setpoint_out_of_range(self, value: float) -> ServiceValidationError:
+        """Return the error for a refused setpoint, in Home Assistant's unit."""
+
+        def shown(temperature: float, precision: float) -> str:
+            converted = display_temp(
+                self.hass, temperature, self.native_temperature_unit, precision
+            )
+            return f"{converted:g} {self.hass.config.units.temperature_unit}"
+
+        low, high = body_temperature_limits(self.coordinator)
+        return ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="setpoint_out_of_range",
+            translation_placeholders={
+                # Tenths, so that a value just past a limit does not read as the limit.
+                "temperature": shown(float(value), PRECISION_TENTHS),
+                "min_temp": shown(low, self.precision),
+                "max_temp": shown(high, self.precision),
+            },
+        )
 
     def _remember_setpoint(self, value: float) -> None:
         """Remember a setpoint together with the unit mode it was captured under.

@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "De geselecteerde verwarmingsmodus is niet beschikbaar voor dit bassin."
     },
+    "setpoint_out_of_range": {
+      "message": "Het setpoint {temperature} valt buiten het toegestane bereik van {min_temp} tot {max_temp}."
+    },
     "invalid_superchlorinate_duration": {
       "message": "De duur van superchloring moet een geheel getal van 1 tot 96 uur zijn."
     },

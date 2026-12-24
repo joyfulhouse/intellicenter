@@ -151,6 +151,9 @@
     "invalid_heat_mode": {
       "message": "O modo de aquecimento selecionado não está disponível para este corpo d'água."
     },
+    "setpoint_out_of_range": {
+      "message": "A temperatura definida {temperature} está fora do intervalo permitido de {min_temp} a {max_temp}."
+    },
     "invalid_superchlorinate_duration": {
       "message": "A duração da supercloração deve ser um número inteiro de 1 a 96 horas."
     },

@@ -11,9 +11,9 @@
   "issue_tracker": "https://github.com/joyfulhouse/intellicenter/issues",
   "quality_scale": "platinum",
   "requirements": [
-    "pyintellicenter==0.5.0"
+    "pyintellicenter==0.5.1"
   ],
-  "version": "3.14.0",
+  "version": "3.15.0",
   "zeroconf": [
     {
       "type": "_http._tcp.local.",

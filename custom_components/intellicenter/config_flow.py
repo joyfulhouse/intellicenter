@@ -123,6 +123,9 @@ class ConfigFlow(HAConfigFlow, domain=DOMAIN):
         self._firmware_placeholders: dict[str, str] | None = None
         self._pending_entry: tuple[str, dict[str, Any]] | None = None
         self._reconfigure_entry: ConfigEntry | None = None
+        self._pending_identity_migration: (
+            tuple[ConfigEntry, str, TransportType, ICSystemInfo] | None
+        ) = None
 
     @staticmethod
     @callback
@@ -532,23 +535,44 @@ class ConfigFlow(HAConfigFlow, domain=DOMAIN):
                 transport = user_input.get(CONF_TRANSPORT, DEFAULT_TRANSPORT)
                 system_info = await self._get_system_info(host, transport)
 
-                # The entry must keep pointing at the SAME panel: silently
-                # rebinding it to different hardware would corrupt entity
-                # history and lets a later zeroconf rediscovery of the original
-                # panel flip CONF_HOST back - the host would oscillate between
-                # two devices with no error shown.
-                await self.async_set_unique_id(system_info.unique_id)
-                self._abort_if_unique_id_mismatch(reason="unique_id_mismatch")
-
-                # Check if this host is different and not already configured
+                # Check if this host is already configured by another entry
                 if host != reconfigure_entry.data.get(CONF_HOST):
-                    # Check if another entry uses this host
                     for entry in self._async_current_entries():
                         if (
                             entry.entry_id != reconfigure_entry.entry_id
                             and entry.data.get(CONF_HOST) == host
                         ):
                             return self.async_abort(reason="already_configured")
+
+                # Check if the target panel's identity already belongs to another entry
+                for entry in self._async_current_entries():
+                    if (
+                        entry.entry_id != reconfigure_entry.entry_id
+                        and entry.unique_id == system_info.unique_id
+                    ):
+                        return self.async_abort(reason="already_configured")
+
+                # The entry must not silently rebind to a different panel identity:
+                # doing so without confirmation could corrupt entity history or let
+                # zeroconf rediscovery oscillate CONF_HOST between two panels.
+                # However, replacing the network link (e.g. Pentair 900 MHz kit)
+                # can change SNAME / unique_id on the same physical pool panel
+                # while keeping identical circuit object IDs (#244). Offer an
+                # explicit confirmation step to migrate unique_id in place.
+                if (
+                    reconfigure_entry.unique_id is not None
+                    and system_info.unique_id != reconfigure_entry.unique_id
+                ):
+                    self._pending_identity_migration = (
+                        reconfigure_entry,
+                        host,
+                        transport,
+                        system_info,
+                    )
+                    return await self.async_step_reconfigure_confirm_identity()
+
+                await self.async_set_unique_id(system_info.unique_id)
+                self._abort_if_unique_id_mismatch(reason="unique_id_mismatch")
 
                 return self.async_update_reload_and_abort(
                     reconfigure_entry,
@@ -592,6 +616,61 @@ class ConfigFlow(HAConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={
                 "name": reconfigure_entry.title,
+            },
+        )
+
+    async def async_step_reconfigure_confirm_identity(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm an explicit in-place panel identity migration (#244).
+
+        Entities and devices are keyed off ``entry.entry_id`` (not
+        ``entry.unique_id``), so updating ``entry.unique_id`` in place after
+        explicit confirmation preserves all entity IDs, recorder history, and
+        automation references while preventing future Zeroconf oscillation.
+        """
+        pending = self._pending_identity_migration
+        if pending is None:
+            return self.async_abort(reason="unknown")
+
+        reconfigure_entry, host, transport, system_info = pending
+
+        if user_input is not None:
+            self._pending_identity_migration = None
+            if not user_input.get("confirm_identity_migration", False):
+                return self.async_abort(reason="unique_id_mismatch")
+
+            # Re-verify collisions in case another entry claimed the host or
+            # unique_id while the confirmation dialog was open.
+            for entry in self._async_current_entries():
+                if entry.entry_id == reconfigure_entry.entry_id:
+                    continue
+                if (
+                    entry.unique_id == system_info.unique_id
+                    or entry.data.get(CONF_HOST) == host
+                ):
+                    return self.async_abort(reason="already_configured")
+
+            return self.async_update_reload_and_abort(
+                reconfigure_entry,
+                unique_id=system_info.unique_id,
+                title=system_info.prop_name,
+                data={CONF_HOST: host, CONF_TRANSPORT: transport},
+            )
+
+        return self.async_show_form(
+            step_id="reconfigure_confirm_identity",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("confirm_identity_migration", default=False): bool,
+                }
+            ),
+            description_placeholders={
+                "name": reconfigure_entry.title,
+                "old_unique_id": reconfigure_entry.unique_id or "unknown",
+                "new_name": system_info.prop_name,
+                "new_unique_id": system_info.unique_id,
+                "host": host,
             },
         )
 

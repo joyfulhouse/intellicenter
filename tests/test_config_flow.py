@@ -23,6 +23,8 @@ from custom_components.intellicenter.const import (
     CONF_TRANSPORT,
     DEFAULT_TRANSPORT,
     DOMAIN,
+    TRANSPORT_TCP,
+    TRANSPORT_WEBSOCKET,
 )
 
 from tests.test_telemetry_reconciliation import FakeConnection
@@ -709,9 +711,9 @@ async def test_reconfigure_flow_rejects_different_panel(
 ) -> None:
     """Regression: reconfigure must not silently rebind to different hardware.
 
-    Without the identity guard, pointing the entry at another panel kept the
-    old unique_id, and a later zeroconf rediscovery of the original panel
-    would flip CONF_HOST back - the host oscillated between two devices.
+    Without confirmation, pointing the entry at a panel with a different
+    identity shows an explicit confirmation form without mutating the entry;
+    declining aborts with ``unique_id_mismatch``.
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -728,10 +730,92 @@ async def test_reconfigure_flow_rejects_different_panel(
         {CONF_HOST: "192.168.1.42"},
     )
 
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "reconfigure_confirm_identity"
+    # The entry was not rebound before explicit confirmation.
+    assert entry.data[CONF_HOST] == "192.168.1.99"
+    assert entry.unique_id == "the-original-panel"
+
+    # Submitting without confirming aborts cleanly with unique_id_mismatch.
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"confirm_identity_migration": False},
+    )
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == "unique_id_mismatch"
-    # The entry was not rebound.
     assert entry.data[CONF_HOST] == "192.168.1.99"
+    assert entry.unique_id == "the-original-panel"
+
+
+async def test_reconfigure_flow_confirmed_identity_migration_preserves_entry_id(
+    hass: HomeAssistant, mock_controller: MagicMock
+) -> None:
+    """#244: explicit confirmation migrates unique_id and host in place."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Old Pool Name",
+        data={CONF_HOST: "192.168.1.99", CONF_TRANSPORT: TRANSPORT_TCP},
+        unique_id="the-original-panel",
+    )
+    entry.add_to_hass(hass)
+    original_entry_id = entry.entry_id
+
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_HOST: "192.168.1.42", CONF_TRANSPORT: TRANSPORT_WEBSOCKET},
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "reconfigure_confirm_identity"
+    assert result["description_placeholders"] == {
+        "name": "Old Pool Name",
+        "old_unique_id": "the-original-panel",
+        "new_name": "Test Pool System",
+        "new_unique_id": "test-unique-id-123",
+        "host": "192.168.1.42",
+    }
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"confirm_identity_migration": True},
+    )
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.entry_id == original_entry_id
+    assert entry.unique_id == "test-unique-id-123"
+    assert entry.data == {
+        CONF_HOST: "192.168.1.42",
+        CONF_TRANSPORT: TRANSPORT_WEBSOCKET,
+    }
+    assert entry.title == "Test Pool System"
+
+
+async def test_reconfigure_flow_identity_migration_rejects_existing_unique_id(
+    hass: HomeAssistant, mock_controller: MagicMock
+) -> None:
+    """Identity migration must abort if another entry already owns the new unique_id."""
+    entry1 = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.99"},
+        unique_id="the-original-panel",
+    )
+    entry2 = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.100"},
+        unique_id="test-unique-id-123",
+    )
+    entry1.add_to_hass(hass)
+    entry2.add_to_hass(hass)
+
+    result = await entry1.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_HOST: "192.168.1.42"},
+    )
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry1.unique_id == "the-original-panel"
+    assert entry1.data[CONF_HOST] == "192.168.1.99"
 
 
 # -------------------------------------------------------------------------------------

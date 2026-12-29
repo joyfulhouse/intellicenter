@@ -11,7 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Tested against simulated panels, not a real Pentair 900 MHz link. Enabling or
 disabling a schedule from Home Assistant is still unsupported, and a schedule
-that is disabled at startup can still be missing (#218).
+that is disabled at startup can still be missing (#218). If Home Assistant
+previously showed a **Discovered** card for the panel's new identity and you
+clicked **Ignore**, stop ignoring that discovery first or Reconfigure will
+report `already_configured`.
 
 ### Added
 
@@ -708,7 +711,8 @@ See the [Credits](README.md#credits) section of the README for full attributions
 
 ---
 
-[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.15.0...HEAD
+[Unreleased]: https://github.com/joyfulhouse/intellicenter/compare/v3.16.0...HEAD
+[3.16.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.15.0...v3.16.0
 [3.15.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0
 [3.14.0b1]: https://github.com/joyfulhouse/intellicenter/compare/v3.13.2...v3.14.0b1

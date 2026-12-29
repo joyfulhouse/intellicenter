@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Reconfigure now offers an explicit confirmation step (`reconfigure_confirm_identity`)
+  when a panel reports a changed system identity — for example after switching
+  to a Pentair 900 MHz network link — allowing in-place `unique_id` migration
+  that preserves existing entity IDs, recorder history, and automation
+  references while still refusing silent rebinding (#244).
+
 ## [3.15.0] - 2026-12-24
 
 Not tried on a real panel. Enabling or disabling a schedule from Home Assistant

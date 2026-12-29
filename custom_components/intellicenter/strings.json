@@ -61,6 +61,13 @@
         "data_description": {
           "transport": "TCP is the standard connection method (port 6681). WebSocket (port 6680) may be more reliable in some network configurations."
         }
+      },
+      "reconfigure_confirm_identity": {
+        "title": "Confirm panel identity change",
+        "description": "The IntelliCenter at {host} ({new_name}) reported a different system identity (`{new_unique_id}`) than the one stored for {name} (`{old_unique_id}`).\n\nThis can happen after replacing the network link (for example switching to a Pentair 900 MHz kit) or control board on the same pool panel. Only confirm if this is the same physical IntelliCenter system — migrating in place updates the entry's system identity and preserves existing entity IDs, history, and automations. Leave unchecked to cancel without changing the entry.",
+        "data": {
+          "confirm_identity_migration": "Confirm this is the same IntelliCenter system and migrate identity in place"
+        }
       }
     },
     "error": {

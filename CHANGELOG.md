@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.16.0] - 2026-12-29
+
+Tested against simulated panels, not a real Pentair 900 MHz link. Enabling or
+disabling a schedule from Home Assistant is still unsupported, and a schedule
+that is disabled at startup can still be missing (#218).
+
 ### Added
 
 - Reconfigure now offers an explicit confirmation step (`reconfigure_confirm_identity`)

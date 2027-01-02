@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Diagnostic problem sensors for the `ALARM`, `CURRENT` and `VOLT` flags of
+  pumps that report them. Only the OFF state has been seen on a real panel.
+
 ## [3.16.0] - 2026-12-29
 
 Tested against simulated panels, not a real Pentair 900 MHz link. Enabling or

@@ -5,6 +5,7 @@ This module provides binary sensor entities for:
 - Heater status
 - Schedule status
 - Pump status
+- Pump fault flags (diagnostic)
 - IntelliChem alarm indicators (diagnostic)
 """
 
@@ -64,7 +65,13 @@ from . import (
     async_setup_pool_entities,
     protocol_on_off,
 )
-from .const import CHEM_CONTROLLER_SUBTYPE, DNTSTP_ATTR, DOMAIN, SINGLE_ATTR
+from .const import (
+    CHEM_CONTROLLER_SUBTYPE,
+    DNTSTP_ATTR,
+    DOMAIN,
+    PUMP_FAULT_ATTRS,
+    SINGLE_ATTR,
+)
 from .coordinator import IntelliCenterCoordinator
 from .sensor import normalize_system_mode
 
@@ -125,6 +132,19 @@ def _build_entities(
             )
         elif obj.objtype == PUMP_TYPE:
             sensors.append(PumpBinarySensor(coordinator, obj))
+            for attribute, label in PUMP_FAULT_ATTRS.items():
+                # A panel that doesn't know a flag omits it or echoes its name.
+                if protocol_on_off(obj[attribute]) is not None:
+                    sensors.append(
+                        PoolBinarySensor(
+                            coordinator,
+                            obj,
+                            attribute_key=attribute,
+                            name=f"+ {label}",
+                            device_class=BinarySensorDeviceClass.PROBLEM,
+                            entity_category=EntityCategory.DIAGNOSTIC,
+                        )
+                    )
         elif obj.objtype == CHEM_TYPE and obj.subtype == CHEM_CONTROLLER_SUBTYPE:
             sensors.append(ChemAlertBinarySensor(coordinator, obj))
             # IntelliChem alarm indicators (diagnostic entities)

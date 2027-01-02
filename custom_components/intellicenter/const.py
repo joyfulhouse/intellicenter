@@ -71,3 +71,10 @@ MIN_RECONNECT_DELAY = 10
 MAX_RECONNECT_DELAY = 120
 MIN_TELEMETRY_INTERVAL = 30
 MAX_TELEMETRY_INTERVAL = 900
+
+# Fault flags (ON/OFF) a pump reports, and the label of their binary sensor.
+PUMP_FAULT_ATTRS = {
+    "ALARM": "alarm",
+    "CURRENT": "current fault",
+    "VOLT": "voltage fault",
+}

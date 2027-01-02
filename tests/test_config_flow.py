@@ -18,6 +18,7 @@ from custom_components.intellicenter.const import (
     CONF_EVIDENCE_CAPTURE,
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
+    CONF_ROUND_PUMP_POWER,
     CONF_TELEMETRY_ENABLED,
     CONF_TELEMETRY_INTERVAL,
     CONF_TRANSPORT,
@@ -397,6 +398,7 @@ async def test_options_flow_init_and_save(hass: HomeAssistant) -> None:
     schema = result["data_schema"]
     assert schema({})[CONF_TELEMETRY_ENABLED] is True
     assert schema({})[CONF_TELEMETRY_INTERVAL] == 60
+    assert schema({})[CONF_ROUND_PUMP_POWER] is True
     # Evidence capture is opt-in: off unless the user enables it.
     assert schema({})[CONF_EVIDENCE_CAPTURE] is False
     for interval in (30, 900):
@@ -433,6 +435,7 @@ async def test_options_flow_init_and_save(hass: HomeAssistant) -> None:
         CONF_RECONNECT_DELAY: 45,
         CONF_TELEMETRY_ENABLED: False,
         CONF_TELEMETRY_INTERVAL: 300,
+        CONF_ROUND_PUMP_POWER: True,
         CONF_EVIDENCE_CAPTURE: False,
     }
     assert entry.options == {
@@ -440,6 +443,7 @@ async def test_options_flow_init_and_save(hass: HomeAssistant) -> None:
         CONF_RECONNECT_DELAY: 45,
         CONF_TELEMETRY_ENABLED: False,
         CONF_TELEMETRY_INTERVAL: 300,
+        CONF_ROUND_PUMP_POWER: True,
         CONF_EVIDENCE_CAPTURE: False,
     }
 

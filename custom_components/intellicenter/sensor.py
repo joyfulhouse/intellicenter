@@ -73,6 +73,7 @@ from .const import (
     CHEM_CONTROLLER_SUBTYPE,
     CHLORINATOR_SUBTYPE,
     CONCENTRATION_PPM,
+    CONF_ROUND_PUMP_POWER,
     CONST_GPM,
     CONST_RPM,
     PORT_ATTR,
@@ -131,7 +132,14 @@ def _build_entities(
                         unit_of_measurement=UnitOfPower.WATT,
                         attribute_key=PWR_ATTR,
                         name="+ power",
-                        rounding_factor=25,
+                        rounding_factor=(
+                            0
+                            if coordinator.config_entry.options.get(
+                                CONF_ROUND_PUMP_POWER
+                            )
+                            is False
+                            else 25
+                        ),
                     )
                 )
             if obj[RPM_ATTR]:

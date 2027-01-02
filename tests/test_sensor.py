@@ -39,6 +39,7 @@ import pytest
 from custom_components.intellicenter.const import (
     CALIB_ATTR,
     CONCENTRATION_PPM,
+    CONF_ROUND_PUMP_POWER,
     CONST_GPM,
     CONST_RPM,
     PORT_ATTR,
@@ -1030,3 +1031,32 @@ async def test_setup_creates_body_last_temp_sensors(
     assert len(last_temp) == 2
     assert len({e.unique_id for e in last_temp}) == 2
     assert all(e.entity_registry_enabled_default for e in last_temp)
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ({}, 200),
+        ({CONF_ROUND_PUMP_POWER: True}, 200),
+        ({CONF_ROUND_PUMP_POWER: False}, 192),
+    ],
+)
+async def test_pump_power_rounding_option(
+    hass: HomeAssistant,
+    mock_coordinator: MagicMock,
+    options: dict[str, bool],
+    expected: int,
+) -> None:
+    """Pump power is rounded to 25 W unless the option is turned off."""
+    mock_coordinator.config_entry.options = options
+    pump = PoolObject(
+        "PUMP1", {"OBJTYP": PUMP_TYPE, "SNAME": "Pool Pump", "PWR": "192"}
+    )
+
+    power = [
+        entity
+        for entity in _build_entities(mock_coordinator, [pump])
+        if entity.device_class == SensorDeviceClass.POWER
+    ]
+
+    assert [entity.native_value for entity in power] == [expected]

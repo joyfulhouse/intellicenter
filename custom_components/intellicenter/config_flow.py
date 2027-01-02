@@ -53,6 +53,7 @@ from .const import (
     CONF_EVIDENCE_CAPTURE,
     CONF_KEEPALIVE_INTERVAL,
     CONF_RECONNECT_DELAY,
+    CONF_ROUND_PUMP_POWER,
     CONF_TELEMETRY_ENABLED,
     CONF_TELEMETRY_INTERVAL,
     CONF_TRANSPORT,
@@ -736,6 +737,11 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                             min=MIN_TELEMETRY_INTERVAL, max=MAX_TELEMETRY_INTERVAL
                         ),
                     ),
+                    vol.Optional(
+                        CONF_ROUND_PUMP_POWER,
+                        default=self.config_entry.options.get(CONF_ROUND_PUMP_POWER)
+                        is not False,
+                    ): bool,
                     vol.Optional(
                         CONF_EVIDENCE_CAPTURE,
                         default=self.config_entry.options.get(CONF_EVIDENCE_CAPTURE)

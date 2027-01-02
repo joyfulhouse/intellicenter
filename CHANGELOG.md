@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Round pump power to 25 W** option, on by default. Turn it off to report the
+  panel's exact watts, so gradual changes stay visible on low-wattage pumps.
+
 ## [3.16.0] - 2026-12-29
 
 Tested against simulated panels, not a real Pentair 900 MHz link. Enabling or

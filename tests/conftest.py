@@ -500,6 +500,7 @@ def mock_coordinator(
 
     # Configure entry
     mock_entry = MagicMock(spec=ConfigEntry)
+    mock_entry.options = {}
     mock_entry.entry_id = "test_entry"
     mock_entry.data = {CONF_HOST: "192.168.1.100"}
     mock_coord.config_entry = mock_entry

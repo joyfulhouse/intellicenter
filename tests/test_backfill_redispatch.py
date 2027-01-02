@@ -33,6 +33,7 @@ SPARSE_PUMP = {
 def _make_coordinator(hass: HomeAssistant) -> IntelliCenterCoordinator:
     """Build a started coordinator with an initially empty real pool model."""
     entry = MagicMock(spec=ConfigEntry)
+    entry.options = {}
     entry.entry_id = "issue_134"
     entry.data = {CONF_HOST: "192.0.2.134"}
 

@@ -78,6 +78,7 @@ def _make_coordinator(
     seeded from ``model`` - mirroring the state right after async_start().
     """
     entry = MagicMock(spec=ConfigEntry)
+    entry.options = {}
     entry.entry_id = "test_entry"
     entry.data = {CONF_HOST: "192.168.1.100"}
 

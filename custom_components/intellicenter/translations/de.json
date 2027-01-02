@@ -80,6 +80,7 @@
           "reconnect_delay": "Anfängliche Wiederverbindungsverzögerung (Sekunden)",
           "telemetry_enabled": "Temperatur- und Salzwerte aktualisieren",
           "telemetry_interval": "Aktualisierungsintervall (Sekunden)",
+          "round_pump_power": "Pumpenleistung auf 25 W runden",
           "evidence_capture": "Nachweise für Diagnosedaten aufzeichnen (erweitert)"
         },
         "data_description": {
@@ -87,6 +88,7 @@
           "reconnect_delay": "Anfängliche Verzögerung vor dem Wiederverbindungsversuch nach einem Verbindungsverlust. Verwendet exponentielles Backoff. Bereich: 10-120 Sekunden.",
           "telemetry_enabled": "Bei Deaktivierung bleiben Push-Updates aktiv, aber Messwerte können veralten.",
           "telemetry_interval": "30–900 Sekunden. Bei deaktivierter Aktualisierung ohne Wirkung.",
+          "round_pump_power": "Standardmäßig an. Ausschalten, um genaue Wattwerte zu melden. Das macht allmähliche Änderungen sichtbar, führt aber zu häufigeren Aktualisierungen.",
           "evidence_capture": "Standardmäßig aus. Zeichnet zeitgestempelte Meldungen zu Zeitplänen, Abdeckungen, Heizungen, Sensoren, Einstellungen und Telemetrie im Speicher für den Diagnose-Download auf und abonniert das schreibgeschützte Body-Feld HTSRC. Sendet keine Befehle. Siehe docs/evidence-capture.md."
         }
       }

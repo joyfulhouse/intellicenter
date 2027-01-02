@@ -1030,3 +1030,20 @@ async def test_setup_creates_body_last_temp_sensors(
     assert len(last_temp) == 2
     assert len({e.unique_id for e in last_temp}) == 2
     assert all(e.entity_registry_enabled_default for e in last_temp)
+
+
+async def test_pump_power_entity_is_not_rounded(
+    hass: HomeAssistant, mock_coordinator: MagicMock
+) -> None:
+    """The pump power entity reports the panel's value as is."""
+    pump = PoolObject(
+        "PUMP1", {"OBJTYP": PUMP_TYPE, "SNAME": "Pool Pump", "PWR": "192"}
+    )
+
+    power = [
+        entity
+        for entity in _build_entities(mock_coordinator, [pump])
+        if entity.device_class == SensorDeviceClass.POWER
+    ]
+
+    assert [entity.native_value for entity in power] == [192]

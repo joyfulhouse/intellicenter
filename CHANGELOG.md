@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Pump power sensors report the panel's value instead of rounding it to the
+  nearest 25 W, so gradual changes stay visible on low-wattage pumps. They
+  update more often as a result.
+
 ## [3.16.0] - 2026-12-29
 
 Tested against simulated panels, not a real Pentair 900 MHz link. Enabling or

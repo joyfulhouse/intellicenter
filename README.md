@@ -705,8 +705,7 @@ Notes:
   exactly `auto`/`service`/`timeout`).
 - The pump doesn't need a separate "running" check — `rpm >= 1300` already
   gates on it (an idle pump reports 0 RPM). The floor also keeps the check
-  above the power sensor's 25 W rounding step, which at very low speeds
-  (< ~120 W expected) would exceed the threshold on its own.
+  away from very low speeds, where a few watts exceed the threshold.
 - IntelliFlo VS pumps report 0 GPM (no flow meter) — power-at-RPM is the
   usable signal. VSF/VF owners can additionally alert on abnormal GPM.
 - The 15% threshold covers a real system's observed ±2% normal spread and

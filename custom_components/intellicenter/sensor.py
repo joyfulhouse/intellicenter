@@ -131,7 +131,6 @@ def _build_entities(
                         unit_of_measurement=UnitOfPower.WATT,
                         attribute_key=PWR_ATTR,
                         name="+ power",
-                        rounding_factor=25,
                     )
                 )
             if obj[RPM_ATTR]:

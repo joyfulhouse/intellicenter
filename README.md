@@ -142,7 +142,7 @@ After setup, configure connection settings:
 | **Lights** | Light | On/off, color effects (IntelliBrite, MagicStream) |
 | **Light Shows** | Light | Coordinated multi-light effects and the Color Sync action over TCP or WebSocket |
 | **Circuits** | Switch | All "Featured" circuits (cleaner, blower, etc.) |
-| **Pumps** | Binary Sensor, Sensors | Running status, power (W), speed (RPM), flow (GPM) |
+| **Pumps** | Binary Sensor, Sensors | Running status, power (W), speed (RPM), flow (GPM), and alarm/current/voltage fault flags where the panel reports them (diagnostic) |
 | **Chemistry** | Sensors, Number | pH, ORP, tank levels, setpoints (IntelliChem) |
 | **Heat Pumps** | Climate | UltraTemp heating/cooling with presets |
 | **Heaters** | Binary Sensor, Water Heater | Running status; HCOMBO (UltraTemp ETi Hybrid) Gas/Heat Pump/Hybrid/Dual modes |

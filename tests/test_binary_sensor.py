@@ -1630,3 +1630,47 @@ async def test_combo_partial_activity_updates_with_retained_source(
         assert body["MODE"] == mode
         assert sensor.is_on is expected
         assert sensor.unique_id == unique_id
+
+
+async def test_pump_fault_flags_create_problem_sensors(
+    hass: HomeAssistant, mock_coordinator: MagicMock
+) -> None:
+    """Each fault flag the pump reports gets a diagnostic problem sensor."""
+    pump = PoolObject(
+        "PMP01",
+        {
+            "OBJTYP": PUMP_TYPE,
+            "SNAME": "VSF",
+            "ALARM": "ON",
+            "CURRENT": "OFF",
+            "VOLT": "OFF",
+        },
+    )
+
+    faults = [
+        entity
+        for entity in _build_entities(mock_coordinator, [pump])
+        if isinstance(entity, PoolBinarySensor)
+    ]
+
+    assert {entity._attribute_key: entity.is_on for entity in faults} == {
+        "ALARM": True,
+        "CURRENT": False,
+        "VOLT": False,
+    }
+    assert len({entity.unique_id for entity in faults}) == 3
+    for entity in faults:
+        assert entity.device_class == BinarySensorDeviceClass.PROBLEM
+        assert entity.entity_category == EntityCategory.DIAGNOSTIC
+    assert DEFAULT_ATTRIBUTES_MAP[PUMP_TYPE] >= {"ALARM", "CURRENT", "VOLT"}
+
+
+async def test_pump_unsupported_fault_flags_are_ignored(
+    hass: HomeAssistant, mock_coordinator: MagicMock
+) -> None:
+    """A missing flag, or one echoed back as its own name, creates no sensor."""
+    pump = PoolObject("PMP01", {"OBJTYP": PUMP_TYPE, "SNAME": "VSF", "ALARM": "ALARM"})
+
+    entities = _build_entities(mock_coordinator, [pump])
+
+    assert [type(entity) for entity in entities] == [PumpBinarySensor]

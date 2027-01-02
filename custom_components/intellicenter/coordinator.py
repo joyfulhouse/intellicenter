@@ -124,6 +124,7 @@ from .const import (
     PRIMFLO_ATTR,
     PRIMTIM_ATTR,
     PROBE_ATTR,
+    PUMP_FAULT_ATTRS,
     SINGLE_ATTR,
     TransportType,
 )
@@ -256,6 +257,8 @@ DEFAULT_ATTRIBUTES_MAP: dict[str, set[str]] = {
         MAXF_ATTR,
         MINF_ATTR,
         SUBTYP_ATTR,  # Pump type: SPEED, FLOW, VSF
+        # Fault flags (diagnostic)
+        *PUMP_FAULT_ATTRS,
     },
     PMPCIRC_TYPE: {
         SNAME_ATTR,

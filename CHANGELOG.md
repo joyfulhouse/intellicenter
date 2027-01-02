@@ -7,11 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+### Added
 
-- Pump power sensors report the panel's value instead of rounding it to the
-  nearest 25 W, so gradual changes stay visible on low-wattage pumps. They
-  update more often as a result.
+- **Round pump power to 25 W** option, on by default. Turn it off to report the
+  panel's exact watts, so gradual changes stay visible on low-wattage pumps.
 
 ## [3.16.0] - 2026-12-29
 

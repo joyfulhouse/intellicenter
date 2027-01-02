@@ -80,6 +80,7 @@
           "reconnect_delay": "Délai initial de reconnexion (secondes)",
           "telemetry_enabled": "Actualiser les mesures de température et de salinité",
           "telemetry_interval": "Intervalle d’actualisation (secondes)",
+          "round_pump_power": "Arrondir la puissance des pompes à 25 W",
           "evidence_capture": "Enregistrer des preuves pour les diagnostics (avancé)"
         },
         "data_description": {
@@ -87,6 +88,7 @@
           "reconnect_delay": "Délai initial avant de tenter une reconnexion après une perte de connexion. Utilise un recul exponentiel. Plage : 10-120 secondes.",
           "telemetry_enabled": "Si désactivé, les notifications restent actives mais les mesures risquent de ne plus être à jour.",
           "telemetry_interval": "30–900 secondes. Ignoré si l’actualisation est désactivée.",
+          "round_pump_power": "Activé par défaut. Désactivez pour afficher les watts exacts, ce qui révèle les variations progressives mais entraîne des mises à jour plus fréquentes.",
           "evidence_capture": "Désactivé par défaut. Enregistre en mémoire des rapports horodatés sur les programmes, couvertures, chauffages, capteurs, réglages et la télémétrie pour le téléchargement des diagnostics, et s'abonne au champ en lecture seule HTSRC du bassin. N'envoie aucune commande. Voir docs/evidence-capture.md."
         }
       }

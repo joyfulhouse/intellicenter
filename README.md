@@ -129,6 +129,8 @@ After setup, configure connection settings:
      updates active but may allow readings to freeze.
    - **Refresh interval** (30-900s, default 60): Time between periodic reads while
      enabled. Longer intervals reduce requests but can delay recovery.
+   - **Round pump power to 25 W** (on by default): Reduces how often the power
+     sensors update. Turn it off to see exact watts and gradual changes.
    - **Record evidence for diagnostics (advanced)** (off by default): Records
      timestamped panel reports in memory for the diagnostics download, so you can
      attach the exact evidence an open issue asks for. It sends no commands. See
@@ -705,7 +707,9 @@ Notes:
   exactly `auto`/`service`/`timeout`).
 - The pump doesn't need a separate "running" check — `rpm >= 1300` already
   gates on it (an idle pump reports 0 RPM). The floor also keeps the check
-  away from very low speeds, where a few watts exceed the threshold.
+  above the power sensor's 25 W rounding step, which at very low speeds
+  (< ~120 W expected) would exceed the threshold on its own. The rounding can
+  be turned off in the integration's options.
 - IntelliFlo VS pumps report 0 GPM (no flow meter) — power-at-RPM is the
   usable signal. VSF/VF owners can additionally alert on abnormal GPM.
 - The 15% threshold covers a real system's observed ±2% normal spread and

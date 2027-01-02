@@ -80,6 +80,7 @@
           "reconnect_delay": "Atraso inicial de reconexão (segundos)",
           "telemetry_enabled": "Atualizar leituras de temperatura e salinidade",
           "telemetry_interval": "Intervalo de atualização (segundos)",
+          "round_pump_power": "Arredondar a potência da bomba para 25 W",
           "evidence_capture": "Registrar evidências para diagnósticos (avançado)"
         },
         "data_description": {
@@ -87,6 +88,7 @@
           "reconnect_delay": "Atraso inicial antes de tentar reconectar após uma perda de conexão. Usa backoff exponencial. Intervalo: 10-120 segundos.",
           "telemetry_enabled": "Quando desativado, as notificações continuam, mas as leituras podem ficar desatualizadas.",
           "telemetry_interval": "30–900 segundos. Ignorado quando a atualização está desativada.",
+          "round_pump_power": "Ativado por padrão. Desative para mostrar os watts exatos, o que revela mudanças graduais, mas atualiza com mais frequência.",
           "evidence_capture": "Desativado por padrão. Registra na memória relatórios com data e hora de programações, coberturas, aquecedores, sensores, configurações e telemetria para o download de diagnósticos e assina o campo somente leitura HTSRC do corpo de água. Não envia comandos. Consulte docs/evidence-capture.md."
         }
       }

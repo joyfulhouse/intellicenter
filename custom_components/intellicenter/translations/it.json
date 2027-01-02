@@ -80,6 +80,7 @@
           "reconnect_delay": "Ritardo iniziale di riconnessione (secondi)",
           "telemetry_enabled": "Aggiorna le letture di temperatura e salinità",
           "telemetry_interval": "Intervallo di aggiornamento (secondi)",
+          "round_pump_power": "Arrotonda la potenza della pompa a 25 W",
           "evidence_capture": "Registra prove per la diagnostica (avanzato)"
         },
         "data_description": {
@@ -87,6 +88,7 @@
           "reconnect_delay": "Ritardo iniziale prima di tentare la riconnessione dopo una perdita di connessione. Usa backoff esponenziale. Intervallo: 10-120 secondi.",
           "telemetry_enabled": "Se disattivato, le notifiche push restano attive ma le letture potrebbero non essere aggiornate.",
           "telemetry_interval": "30–900 secondi. Ignorato se l’aggiornamento è disattivato.",
+          "round_pump_power": "Attivo per impostazione predefinita. Disattiva per mostrare i watt esatti, che rivelano le variazioni graduali ma si aggiornano più spesso.",
           "evidence_capture": "Disattivato per impostazione predefinita. Registra in memoria i rapporti con data e ora di programmi, coperture, riscaldatori, sensori, impostazioni e telemetria per il download della diagnostica e si iscrive al campo di sola lettura HTSRC della vasca. Non invia comandi. Vedi docs/evidence-capture.md."
         }
       }

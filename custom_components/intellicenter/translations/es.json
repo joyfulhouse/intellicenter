@@ -80,6 +80,7 @@
           "reconnect_delay": "Retraso inicial de reconexión (segundos)",
           "telemetry_enabled": "Actualizar lecturas de temperatura y sal",
           "telemetry_interval": "Intervalo de actualización (segundos)",
+          "round_pump_power": "Redondear la potencia de la bomba a 25 W",
           "evidence_capture": "Registrar evidencias para diagnósticos (avanzado)"
         },
         "data_description": {
@@ -87,6 +88,7 @@
           "reconnect_delay": "Retraso inicial antes de intentar reconectar después de una pérdida de conexión. Usa retroceso exponencial. Rango: 10-120 segundos.",
           "telemetry_enabled": "Al desactivarlo se siguen recibiendo notificaciones, pero las lecturas pueden quedar desactualizadas.",
           "telemetry_interval": "30–900 segundos. Se ignora si la actualización está desactivada.",
+          "round_pump_power": "Activado por defecto. Desactívelo para ver los vatios exactos, lo que muestra cambios graduales pero se actualiza con más frecuencia.",
           "evidence_capture": "Desactivado por defecto. Registra en memoria informes con marca de tiempo de horarios, cubiertas, calentadores, sensores, ajustes y telemetría para la descarga de diagnósticos, y se suscribe al campo de solo lectura HTSRC del cuerpo de agua. No envía comandos. Consulte docs/evidence-capture.md."
         }
       }
